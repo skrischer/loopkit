@@ -153,7 +153,7 @@ none
 
 ## Tracking
 
-- Milestone: [status-links](<milestone-url>)
+- Milestone: [status-links](https://github.com/skrischer/loopkit/milestone/32), `Depends on milestone: none`.
 - Planned issues: created from this spec once it is merged, exactly these.
   1. feat(status): link the pane's numbers to their GitHub pages — O1,
      O2; `hooks/github.ts`, `hooks/events.ts`, `hooks/pane.tsx`,
