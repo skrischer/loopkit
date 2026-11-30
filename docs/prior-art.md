@@ -1464,6 +1464,21 @@ human — one deterministic marker (feature: ask-marker)" above.
 - Notes: ADOPT — the problem framing (the human loses track of a fast loop).
   AVOID — a local server or event store.
 
+### Claude Code mods — the `Link` element (first-party)
+
+- Path: the `LinkProps` type in the mod API types Claude Code writes for a mod
+  (`claude-code/index.d.ts`, build 2.1.332)
+- License: n/a (first-party)
+- Verdict: reuse — the native primitive. `$.ui.resolve(e)` gives every surface
+  a `Link` with an `href`: an OSC 8 span on the terminal (its text, then the
+  address in dim where the terminal lacks OSC 8), an anchor on desktop; the
+  terminal or surface opens it. `$.ui.status(text)` draws plain text: OSC 8
+  escapes are drawn only in the person's own `statusLine` command output.
+- Date: 2026-11-30
+- Notes: ADOPT — the native element for a link to a GitHub page; the terminal
+  opens it, so the pane still acts on nothing. AVOID — hand-written escape
+  sequences; a press handler that acts on the click.
+
 ## Session health meters — context, usage limits, heartbeat, event feed (feature: session-meters)
 
 Beyond what waits and what runs, a long orchestrator run fails in ways the
