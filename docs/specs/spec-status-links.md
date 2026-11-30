@@ -2,26 +2,24 @@
 
 > Created: 2026-11-30
 
-Every row of the status pane that shows an issue, PR or milestone number
-becomes a link to that number's GitHub page, so the human opens the details with
-the terminal's link gesture (ctrl+click on the number) instead of looking the
-number up. This spec carries no lifecycle state — acceptance is the spec merged
+Every issue, PR and milestone number the status pane shows becomes a link to
+its GitHub page, so the human opens the details with the terminal's link
+gesture (ctrl+click) instead of looking the number up. This spec carries no lifecycle state — acceptance is the spec merged
 on the default branch with a milestone and issues, and all progress (in
 progress, done, blocked) lives in the GitHub issues and milestone. A completed
 spec is moved to `docs/specs/archive/`.
 
 ## Outcome
 
-- [ ] O1. In the status pane, each row below links to the GitHub page of its
-  number, and ctrl+click on its number in a terminal with hyperlink support
-  opens that page:
-  - Needs you: a `milestone #<n>` row (milestone QA) opens the milestone, a
-    `PR #<n>` row (spec acceptance) the pull request, a `#<n>` row
-    (`needs:planning`, `blocked:human`) the issue;
-  - Milestones: a `#<n>` row opens the milestone;
-  - Events: an issue-closed row (`#<n> … closed`) opens the issue, a
-    merge-failed row (`PR #<n> … merge failed`) the pull request;
-  - Up next: a `#<n>` row opens the issue.
+- [ ] O1. In the status pane, each number below is a link to its GitHub page,
+  and ctrl+click on it in a terminal with hyperlink support opens that page:
+  - Needs you: `milestone #<n>` (milestone QA) opens the milestone, `PR #<n>`
+    (spec acceptance) the pull request, `#<n>` (`needs:planning`,
+    `blocked:human`) the issue;
+  - Milestones: `#<n>` opens the milestone;
+  - Events: the `#<n>` of an issue-closed row opens the issue, the `PR #<n>` of
+    a merge-failed row the pull request;
+  - Up next: `#<n>` opens the issue.
 - [ ] O2. The constitution's "Read-only status mod" principle and the README's
   Status pane section state the links.
 
@@ -36,14 +34,15 @@ spec is moved to `docs/specs/archive/`.
   (C1). `hooks/pane.tsx` imports them, as it already imports `refresh`.
 - `hooks/events.ts`: give the issue-closed and merge-failed events their
   number (C1).
-- `hooks/pane.tsx`: draw each row of O1 inside a `Link` (C3, C4).
+- `hooks/pane.tsx`: draw each number of O1 as a `Link` (C3, C4).
 - `types/index.d.ts`: the optional `url` and `number` fields (C5).
 - The mod's tests for all of the above.
 - `README.md`, Status pane section:
   - After the paragraph on the status line summary: "Every issue, PR and
-    milestone row in the pane links to its GitHub page: ctrl+click on its
-    number opens it. A terminal without hyperlink support shows the address
-    after the row instead, cut at the pane's edge. The status line stays text."
+    milestone number in the pane is a link to its GitHub page: ctrl+click
+    opens it. A terminal without hyperlink support shows the address after the
+    number instead, which cuts the rest of the row at the pane's edge. The
+    status line stays text."
   - In the read-only paragraph, "offers only open and refresh" becomes "offers
     only open and refresh, plus the links the terminal opens".
   - "Verified on Claude Code 2.1.312" names the version the QA gate (V8) runs
@@ -57,9 +56,10 @@ spec is moved to `docs/specs/archive/`.
 - The status line. `$.ui.status(text)` draws plain text, and a link there would
   need a `ui.render` hook on `StatusLine`. That site is the row of the person's
   own `statusLine` setting, which loopkit does not own.
-- The rows that show no GitHub number: an open question, a held ask, a running
-  task, a roadmap phase, and the event kinds without a number (subagent, task,
-  denial, compaction, usage limit). The note line under a row stays plain too.
+- Everything but the number: titles, bars, figures, note lines, and the rows
+  that show no GitHub number (an open question, a held ask, a running task, a
+  roadmap phase, and the event kinds without a number: subagent, task, denial,
+  compaction, usage limit).
 - Any action a click triggers inside Claude Code (`ui.press`, a prompt fill):
   the terminal opens the address, the mod does nothing.
 
@@ -80,15 +80,14 @@ spec is moved to `docs/specs/archive/`.
 
   Otherwise — and for a snapshot without a URL — the row is drawn plain,
   exactly as today.
-- C3. The link spans the row's first line: a row of Needs you, Milestones or Up
-  next is one `Link` around everything that line draws (reference, title, bar,
-  figures); an event row is one `Link` around its time, text and count. The
-  row's note line is never a link.
+- C3. Only the reference is the link: the bold `#<n>`, `PR #<n>` or
+  `milestone #<n>` of a row, and the leading `#<n>` or `PR #<n>` of an event.
+  A reference the width cut leaves incomplete is drawn plain.
 - C4. The element tree draws the same texts and the same row count as before.
-  The row's outermost `Text` carries `wrap="truncate-end"`. The `Link` holds
-  everything that line draws, so on a terminal without OSC 8 the engine's
-  fallback address falls after the row's own text. There it is cut at the
-  pane's edge: no row is added and nothing the row drew before is cut.
+  The outermost `Text` of a row that holds a `Link` carries
+  `wrap="truncate-end"`. On a terminal without OSC 8, the engine's fallback
+  address (after the reference, dim) then cuts the rest of the row at the
+  pane's edge and adds no row.
 - C5. The mod stays read-only and its state compatible:
   - It makes no `$` call beyond the Verify read-only guard's current allowlist.
   - The one `gh` change is a field added to a read.
@@ -149,14 +148,14 @@ none
 | The base is the `url` field of `gh repo view`, never `https://github.com/` plus `nameWithOwner` | The same read already runs; a GitHub Enterprise host keeps its own address | 2026-11-30 |
 | The page follows the kind: `qa` and a milestone row → `milestone`; `spec` and `merge-failed` → `pull`; `escalated`, `parked`, `frontier` and `issue-closed` → `issues`; `phase` and every other event kind → no link | Each kind already names what its number is; the GitHub paths are `/milestone/<n>`, `/pull/<n>`, `/issues/<n>` | 2026-11-30 |
 | Numbers are stored, never parsed from display text: `Item.number` (every kind but `phase`), `FeedEvent.number` (`issue-closed`, `merge-failed`), `Snapshot.url` | The text is cut and titled for display; a number taken from it could be a title's. Optional fields keep the stored shape (C5); a deliberate exception to session-meters' "a new field needs a new shape", since a missing field draws plain (V6) | 2026-11-30 |
-| OPEN — the link spans the row's first line (recommended, C3) or only its number (as asked) | resolved at the spec-acceptance gate. The mod cannot ask whether the terminal draws OSC 8. A row-wide link keeps every row whole where it does not; a number-only link there pushes the address into the row, and the title, bar, figures and event verb are cut | — |
-| No new design artifact | The drawn texts and rows do not change (C4); `docs/design/status-pane.svg` stays the design, and `docs/design.md` draws a diagram only when it clarifies a decision | 2026-11-30 |
+| Only the number is the link, not the row (C3) | The human's choice at the spec-acceptance gate, as asked: the number is what is clicked. The mod cannot ask whether the terminal draws OSC 8; where it does not, the address after the number cuts the rest of a linked row (title, bar, figures, event verb). A row-wide link would have kept the row whole; the human chose the number | 2026-11-30 |
+| No new design artifact | The element tree draws the same texts and rows (C4); `docs/design/status-pane.svg` stays the design, and `docs/design.md` draws a diagram only when it clarifies a decision. The fallback cut on a terminal without OSC 8 is the engine's, recorded in Risks | 2026-11-30 |
 
 ## Tracking
 
 - Milestone: [status-links](<milestone-url>)
 - Planned issues: created from this spec once it is merged, exactly these.
-  1. feat(status): link the pane's numbered rows to their GitHub pages — O1,
+  1. feat(status): link the pane's numbers to their GitHub pages — O1,
      O2; `hooks/github.ts`, `hooks/events.ts`, `hooks/pane.tsx`,
      `types/index.d.ts`, the mod's tests, `README.md`, `docs/constitution.md`;
      Depends on: none. Acceptance: V1, V2, V3, V4, V5, V6, V7.
@@ -187,17 +186,17 @@ Each issue references this spec path in its body.
   (C2, C5)
 - [ ] V4. A pane test with a URL, one item of each kind, a milestone row and
   both linked event kinds:
-  - each row of O1 has one `Link`, whose address follows the kind's page and
-    whose text is the row's first line, the reference included;
-  - note lines, phases, asks, tasks and an event of another kind hold no
+  - each reference of O1 is a `Link` whose text is the reference and whose
+    address follows the kind's page;
+  - titles, notes, phases, asks, tasks and an event of another kind hold no
     `Link`;
+  - a row or event cut through its reference holds none;
   - a merge-failed event from a command with `-R` or `--repo` holds none.
 
   (O1, C1, C3)
 - [ ] V5. A pane test: the drawn texts and `paneRows` are the same for a
-  snapshot with and without a URL. Every linked row's outermost `Text` has
-  `wrap="truncate-end"`, and its `Link` holds all of that `Text`'s content
-  (C4)
+  snapshot with and without a URL, and the outermost `Text` of every row that
+  holds a `Link` has `wrap="truncate-end"` (C4)
 - [ ] V6. A pane test seeding a snapshot stored without `url`, and items and
   events without `number`: the pane draws as before, with no `Link` (C2, C5)
 - [ ] V7. The constitution change landed verbatim with the issue PR, and the
@@ -211,13 +210,14 @@ Each issue references this spec path in its body.
   - a `PR #<n>`, when one is open.
 
   In a terminal Claude Code draws without OSC 8 (for example inside tmux), the
-  rows keep their text and count (O1, C4)
+  rows keep their count, and the address after a number cuts the rest of its
+  row (O1, C4)
 
 ## Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
-| The terminal (or tmux) has no OSC 8 support, or Claude Code judges so | The engine draws the address after the row's text, dim. C4 cuts it at the pane's edge: the row keeps everything it drew, and a short row shows the start of the address. V8 checks this |
+| The terminal (or tmux) has no OSC 8 support, or Claude Code judges so | The engine draws the address after the number, dim, and the rest of the row is cut at the pane's edge: the number and the address stay readable, the row count holds (C4). The human accepted this at the gate over a row-wide link. V8 checks it |
 | A forged repository URL turns a link into a lure | The address takes only a URL that passes C2's pattern, plus a stored integer; any other value draws the row plain |
 | An engine whose `$.ui.resolve` has no `Link` | The README names the version the QA gate verified, as it does for the mod today |
 
