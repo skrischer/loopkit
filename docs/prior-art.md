@@ -950,6 +950,8 @@ binding constitution does not sanction — ratify or remove.
 
 ## State-machine trust boundary — untrusted GitHub text as instruction/shell (feature: trust-boundary)
 
+Also feeds: (feature: status-links)
+
 loopkit turns partly-untrusted GitHub-sourced strings into instructions for a
 privilege-granted autonomous agent and into shell commands, removing the human
 that normal GitHub use keeps between an untrusted channel and an action, while
@@ -1379,6 +1381,8 @@ find the open ones. Native `AskUserQuestion` covers only the blocking case.
 
 ## In-session status pane — loopkit state and session signals in one view (feature: status-pane)
 
+Also feeds: (feature: status-links)
+
 The human follows a milestone run by asking ("is everything still running?",
 "what are my tasks right now?"): in relay up to 7 background agents ran at
 once, 86 `AskUserQuestion` gates waited a median 2.9 min but up to 3.5 h, and
@@ -1463,6 +1467,22 @@ human — one deterministic marker (feature: ask-marker)" above.
 - Date: 2026-10-28
 - Notes: ADOPT — the problem framing (the human loses track of a fast loop).
   AVOID — a local server or event store.
+
+### Claude Code mods — the `Link` element (first-party)
+
+- Path: the `LinkProps` type in the mod API types Claude Code writes for a mod
+  (`claude-code/index.d.ts`, build 2.1.332)
+- License: n/a (first-party)
+- Verdict: reuse — the native primitive. `$.ui.resolve(e)` gives every surface
+  a `Link` with an `href`: an OSC 8 span on the terminal (its text, then the
+  address in dim where the terminal lacks OSC 8), an anchor on desktop; the
+  terminal or surface opens it. `$.ui.status(text)` draws plain text; a link
+  in the status line would need a `ui.render` hook on `StatusLine`, the row of
+  the person's own `statusLine` setting.
+- Date: 2026-11-30
+- Notes: ADOPT — the native element for a link to a GitHub page; the terminal
+  opens it, so the pane still acts on nothing. AVOID — hand-written escape
+  sequences; a press handler that acts on the click.
 
 ## Session health meters — context, usage limits, heartbeat, event feed (feature: session-meters)
 
