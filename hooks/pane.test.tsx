@@ -899,6 +899,18 @@ describe('the detail view', () => {
     await ui.unmount()
   })
 
+  test('a click on an event reference opens its detail', async ($, on) => {
+    const { clock, ran } = boot(on, gh)
+    seed(on, { snapshot: items, events: [...FEED, { kind: 'merge-failed', text: 'PR #11 docs merge failed', at: 0, count: 1, number: 11 }], asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    await click(ui, 'events-pull-11')
+    await clock.settle()
+    expect(reads(ran)).toEqual([['gh', 'pr', 'view', '11', '--json', 'number,title,state,body,headRefName,isDraft,comments']])
+    await ui.unmount()
+  })
+
   test('a press on a PR row shows the PR detail', async ($, on) => {
     const { clock, ran } = boot(on, gh)
     seed(on, { snapshot: items, events: [], asks: [], tasks: [] })

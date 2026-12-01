@@ -4,9 +4,8 @@
 
 Every issue, PR and milestone number the status pane shows becomes a link to
 its GitHub page, so the human opens the details with the terminal's link
-gesture (ctrl+click) instead of looking the number up. A press on an issue, PR or
-milestone row (a click, or Enter on the pane's focus ring) turns the pane into
-that item's detail view, so the human need not leave the terminal. This spec carries no lifecycle state — acceptance is the spec merged
+gesture (ctrl+click) instead of looking the number up. A click on a number
+turns the pane into that item's detail view, so the human need not leave the terminal. This spec carries no lifecycle state — acceptance is the spec merged
 on the default branch with a milestone and issues, and all progress (in
 progress, done, blocked) lives in the GitHub issues and milestone. A completed
 spec is moved to `docs/specs/archive/`.
@@ -46,15 +45,13 @@ spec is moved to `docs/specs/archive/`.
   (C1). `hooks/pane.tsx` imports them, as it already imports `refresh`.
 - `hooks/events.ts`: give the issue-closed and merge-failed events their
   number (C1).
-- `hooks/pane.tsx`: draw each number of O1 as a `Link` (C3, C4).
+- `hooks/pane.tsx`: draw each number of O1 as a `Markdown` reference link (C3, C4, C6).
 - `types/index.d.ts`: the optional `url` and `number` fields (C5).
 - The mod's tests for all of the above.
 - `README.md`, Status pane section:
-  - After the paragraph on the status line summary: "Every issue, PR and
-    milestone number in the pane is a link to its GitHub page: ctrl+click
-    opens it. A terminal without hyperlink support shows the address after the
-    number instead, which cuts the rest of the row at the pane's edge. The
-    status line stays text."
+  - After the paragraph on the status line summary: "The status line stays
+    text." (the QA verdict of C6 moved the link sentence into the detail
+    sentence below).
   - In the read-only paragraph, "offers only open and refresh" becomes "offers
     only open and refresh, plus the links the terminal opens".
   - "Verified on Claude Code 2.1.312" names the version the QA gate (V8) runs
@@ -69,11 +66,10 @@ spec is moved to `docs/specs/archive/`.
 - `hooks/detail.ts` (new): the detail reads (C8) and the pure shaping of
   their JSON into what the view draws (C9).
 - `types/index.d.ts`: the `detail` session atom (C7).
-- `README.md`, Status pane section (issue 3): after the links sentence, "A
-  press on an issue, PR or milestone row (a click in the fullscreen layout, or
-  Tab to it and Enter once the pane has the focus) shows its details in the
-  pane: an issue's or PR's body and last comments, a milestone's issues.
-  `Back` returns."; the read-only paragraph's "plus the links the terminal
+- `README.md`, Status pane section (issue 3): after the status line
+  sentence, "A click on a number shows its details; ctrl+click opens GitHub.
+  The details are an issue's or PR's body and last comments, or a milestone's
+  issues. `Back` returns."; the read-only paragraph's "plus the links the terminal
   opens" becomes "plus the links the terminal opens and the detail view".
 - `docs/design.md` (issue 3): the one-UI-surface paragraph names
   `docs/design/status-detail.svg` beside `status-pane.svg`.
@@ -118,10 +114,8 @@ spec is moved to `docs/specs/archive/`.
   `milestone #<n>` of a row, and the leading `#<n>` or `PR #<n>` of an event.
   A reference the width cut leaves incomplete is drawn plain.
 - C4. The element tree draws the same texts and the same row count as before.
-  The outermost `Text` of a row that holds a `Link` carries
-  `wrap="truncate-end"`. On a terminal without OSC 8, the engine's fallback
-  address (after the reference, dim) then cuts the rest of the row at the
-  pane's edge and adds no row.
+  The `Text` beside a reference link carries `wrap="truncate-end"` (C6); no
+  address is drawn after the number.
 - C5. The mod stays read-only and its state compatible:
   - It makes no `$` call beyond the Verify read-only guard's current allowlist.
   - The one `gh` change is a field added to a read.
@@ -299,7 +293,7 @@ none
 | A row is a `Link` plus a `plain` `Button`, not one element (superseded by the QA verdict below) | A `Button` holds only strings and `Text`, never a `Link` (2.1.333 `ButtonProps`); so the number keeps ctrl+click to GitHub and the rest of the row takes the press | 2026-12-01 |
 | The reference is a `Markdown` link with `onLinkPress`; the row's `Button` and the visible address go | The human's verdict at the milestone-QA gate: a plain click on a number opens the detail, ctrl+click opens GitHub, no URL is shown and no Button highlight covers the rest of the row. `Markdown` (2.1.333 `MarkdownProps`) raises a plain click as a press and opens a ctrl or alt click, which is that behaviour in one element | 2026-12-01 |
 | The detail is a view inside `loopkit-status`, not a second pane | `$.ui.open`'s `focus` is a request the surface refuses while a pane holds the keys (2.1.333 `PaneOpenArgs`), and a press always comes from the focused status pane: a second pane would open without the keys, Esc would not close it and its buttons would be out of reach. The status pane already holds the focus ring and scrolls; only one pane shows at a time anyway | 2026-12-01 |
-| Click needs the fullscreen layout; elsewhere the keyboard reaches the rows | The terminal reports clicks only in the fullscreen layout; on the main screen (tmux by default) the person focuses the pane and walks to a row with Tab and the arrows, then Enter | 2026-12-01 |
+| Click needs the fullscreen layout (supersedes "the keyboard reaches the rows") | The terminal reports clicks only in the fullscreen layout. The row `Button` was the keyboard target and is gone; whether a `Markdown` link takes Tab and Enter is not established, so the detail is promised for a click only | 2026-12-01 |
 | Bodies render as `Markdown` with a no-op `onLinkPress` | An issue body is Markdown; the engine's renderer draws it as a reply. A plain click on a link in untrusted text must not act, so the press does nothing; ctrl+click remains the person's own choice | 2026-12-01 |
 | The native `Link` element, never a hand-written escape | `$.ui.resolve(e)` gives `Link` on every surface: an OSC 8 span on the terminal (its text then the address in dim where unsupported), an anchor on desktop (Claude Code 2.1.332 mod types) | 2026-11-30 |
 | The base is the `url` field of `gh repo view`, never `https://github.com/` plus `nameWithOwner` | The same read already runs; a GitHub Enterprise host keeps its own address | 2026-11-30 |
@@ -352,19 +346,19 @@ Each issue references this spec path in its body.
   (C2, C5)
 - [ ] V4. A pane test with a URL, one item of each kind, a milestone row and
   both linked event kinds:
-  - each reference of O1 is a `Link` whose text is the reference and whose
-    address follows the kind's page;
+  - each reference of O1 is a `Markdown` link whose text is the reference and
+    whose address follows the kind's page;
   - titles, notes, phases, asks, tasks and an event of another kind hold no
-    `Link`;
+    `Markdown`;
   - a row or event cut through its reference holds none;
   - a merge-failed event from a command with `-R` or `--repo` holds none.
 
   (O1, C1, C3)
 - [ ] V5. A pane test: the drawn texts and `paneRows` are the same for a
-  snapshot with and without a URL, and the outermost `Text` of every row that
-  holds a `Link` has `wrap="truncate-end"` (C4)
+  snapshot with and without a URL, and the `Text` beside every reference link
+  has `wrap="truncate-end"` (C4)
 - [ ] V6. A pane test seeding a snapshot stored without `url`, and items and
-  events without `number`: the pane draws as before, with no `Link` (C2, C5)
+  events without `number`: the pane draws as before, with no `Markdown` link (C2, C5)
 - [ ] V7. The first constitution change landed verbatim with the issue PR, and the
   README carries the In-scope sentences and version line (O2)
 - [ ] V8. The QA gate. Load the merged mod: start a session with
@@ -376,8 +370,7 @@ Each issue references this spec path in its body.
   - a `PR #<n>`, when one is open.
 
   In a terminal Claude Code draws without OSC 8 (for example inside tmux), the
-  rows keep their count, and the address after a number cuts the rest of its
-  row (O1, C4)
+  rows keep their count and draw no address after a number (O1, C4)
 
 - [ ] V9. A pane test: each reference with a detail (issue, PR and milestone
   rows, issue-closed and merge-failed events) is a `Markdown` keyed
@@ -408,9 +401,11 @@ Each issue references this spec path in its body.
 - [ ] V15. The QA gate. In the fullscreen layout: a click on an Up next row
   shows its issue's detail, the body reads as Markdown and scrolls with the
   pane keys, `Back` returns; a click on a Milestones row lists its issues and
-  one of them opens, `Back` twice returns to the list. On the main screen (for
-  example in tmux): focus the pane, Tab to a row, Enter shows the detail, `b`
-  returns (O3, O4)
+  one of them opens, `Back` twice returns to the list. Check
+  that the reference sits inline in its row, with the rest of the row cut to the
+  width left, and that ctrl+click on a number opens GitHub. The detail needs a
+  click in the fullscreen layout; a `Markdown` link's keyboard reach is not
+  established (O3, O4)
 - [ ] V16. The second constitution change and both architecture changes landed
   verbatim with issue 2's PR (O3)
 
@@ -418,12 +413,12 @@ Each issue references this spec path in its body.
 
 | Risk | Mitigation |
 |---|---|
-| The terminal (or tmux) has no OSC 8 support, or Claude Code judges so | The engine draws the address after the number, dim, and the rest of the row is cut at the pane's edge: the number and the address stay readable, the row count holds (C4). The human accepted this at the gate over a row-wide link. V8 checks it |
+| The terminal (or tmux) has no OSC 8 support, or Claude Code judges so | The `Markdown` link draws its text without an address and the row count holds (C4); ctrl+click may open nothing there. V8 checks it |
 | A forged repository URL turns a link into a lure | The address takes only a URL that passes C2's pattern, plus a stored integer; any other value draws the row plain |
 | An untrusted body draws misleading content (a fake link, a `file:` link, a huge text) | C9: control characters stripped, length cut, non-`https` link targets drawn as text, link presses do nothing; the text reaches neither the model nor a command |
 | On a terminal without OSC 8 the fallback address widens the reference's `Text` | The rest of the row truncates (C6) and the `Box` does not wrap |
 | A milestone with many issues makes a long dialog | The list reads at most 200 issues; the pane scrolls with its keys |
-| An engine whose `$.ui.resolve` has no `Link` | The README names the version the QA gate verified, as it does for the mod today |
+| An engine whose `$.ui.resolve` has no `Markdown` or `Link` | The README names the version the QA gate verified, as it does for the mod today |
 
 ## Decision log
 
