@@ -108,8 +108,9 @@ const PAGE: Record<string, Page> = {
   'merge-failed': 'pull',
 }
 
-// The detail kind a row's press opens, by its item kind (a milestone row has none yet).
+// The detail kind a row's press opens, by its item kind.
 const DETAIL: Record<string, DetailKind> = {
+  qa: 'milestone',
   spec: 'pull',
   escalated: 'issue',
   parked: 'issue',
@@ -266,13 +267,16 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
       </Box>
     )
   }
-  // The press of an issue or PR row: its detail view, keyed by section, kind and number.
+  const numberPress = (section: string, kind: DetailKind, n: number | undefined, push: boolean): Press | undefined => {
+    if (n === undefined || !Number.isSafeInteger(n) || n <= 0) return undefined
+
+    return { key: `${section}-${kind}-${n}`, onPress: () => void openDetail($, kind, n, push).catch(() => undefined) }
+  }
+  // The press of a row of an issue, PR or milestone: its detail view, keyed by section, kind and number.
   const itemPress = (section: string, item: Item): Press | undefined => {
     const kind = DETAIL[item.kind]
-    const n = item.number
-    if (kind === undefined || n === undefined || !Number.isSafeInteger(n) || n <= 0) return undefined
 
-    return { key: `${section}-${kind}-${n}`, onPress: () => void openDetail($, kind, n).catch(() => undefined) }
+    return kind === undefined ? undefined : numberPress(section, kind, item.number, false)
   }
   const itemHref = (item: Item): string | undefined => {
     const page = pageOf(item.kind)
@@ -333,9 +337,8 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         Back
       </Button>
     )
-    const isPull = top.kind === 'pull'
-    const ref = isPull ? `PR #${top.number}` : `#${top.number}`
-    const href = pageUrl(snap?.url, isPull ? 'pull' : 'issues', top.number)
+    const ref = top.kind === 'pull' ? `PR #${top.number}` : top.kind === 'milestone' ? `milestone #${top.number}` : `#${top.number}`
+    const href = pageUrl(snap?.url, top.kind === 'pull' ? 'pull' : top.kind === 'milestone' ? 'milestone' : 'issues', top.number)
     const view = top.view
     const loaded = typeof view === 'object' && 'kind' in view ? view : null
     const heading = (
@@ -344,7 +347,9 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         {loaded ? ' ' + cut(loaded.title, Math.max(0, width - ref.length - 1)) : ''}
       </Text>
     )
-    const fields = loaded === null ? null : loaded.kind === 'issue' ? (
+    const fields = loaded === null ? null : loaded.kind === 'milestone' ? (
+      <Text dimColor>{cut(`milestone · ${loaded.issues.filter(i => i.state === 'closed').length}/${loaded.issues.length} closed`, width)}</Text>
+    ) : loaded.kind === 'issue' ? (
       <Text dimColor>
         {cut(
           [
@@ -367,6 +372,43 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         <Markdown key={`detail-comment-${i}`} text={c.body} onLinkPress={noLink} />
       </Box>
     )
+
+    if (loaded?.kind === 'milestone') {
+      return (
+        <Box flexDirection="column">
+          {heading}
+          {fields}
+          {gap}
+          <Markdown key="detail-body" text={loaded.description || '_No description._'} onLinkPress={noLink} />
+          {gap}
+          <Text bold>{`Issues (${loaded.issues.length})`}</Text>
+          {loaded.issues.length === 0 ? <Text dimColor>No issues.</Text> : null}
+          {loaded.issues.map(issue => {
+            const issueRef = `#${issue.number}`
+            const issueHref = pageUrl(snap?.url, 'issues', issue.number)
+            const press = numberPress('detail', 'issue', issue.number, true)
+            const rest = ' ' + cut(`${issue.state} · ${issue.title}`, Math.max(0, width - issueRef.length - 1))
+
+            return (
+              <Box flexDirection="row" flexWrap="nowrap">
+                <Text wrap={issueHref !== undefined ? 'truncate-end' : undefined}>
+                  <Text bold>{linkOr(issueRef, issueRef, issueHref)}</Text>
+                </Text>
+                {press !== undefined ? (
+                  <Button plain key={press.key} onPress={press.onPress}>
+                    {rest}
+                  </Button>
+                ) : (
+                  <Text>{rest}</Text>
+                )}
+              </Box>
+            )
+          })}
+          {gap}
+          {back}
+        </Box>
+      )
+    }
 
     return (
       <Box flexDirection="column">
@@ -469,16 +511,31 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         {snap.milestones.map(m => {
           const cells = bar(m.closed, m.total)
           const href = pageUrl(snap.url, 'milestone', m.number)
+          const press = numberPress('milestones', 'milestone', m.number, false)
+          const rest = [
+            ` ${cut(m.title, Math.max(4, width - 31))} `,
+            <Text color="success">{cells.filled}</Text>,
+            <Text dimColor>{cells.empty}</Text>,
+            `  ${m.closed}/${m.total}  ${m.percent}%`,
+          ]
 
           return (
             <Box flexDirection="column">
-              <Text wrap={href !== undefined ? 'truncate-end' : undefined}>
-                <Text bold>{href !== undefined ? <Link href={href}>{`#${m.number}`}</Link> : `#${m.number}`}</Text>
-                {` ${cut(m.title, Math.max(4, width - 31))} `}
-                <Text color="success">{cells.filled}</Text>
-                <Text dimColor>{cells.empty}</Text>
-                {`  ${m.closed}/${m.total}  ${m.percent}%`}
-              </Text>
+              {press !== undefined ? (
+                <Box flexDirection="row" flexWrap="nowrap">
+                  <Text wrap={href !== undefined ? 'truncate-end' : undefined}>
+                    <Text bold>{href !== undefined ? <Link href={href}>{`#${m.number}`}</Link> : `#${m.number}`}</Text>
+                  </Text>
+                  <Button plain key={press.key} onPress={press.onPress}>
+                    {rest}
+                  </Button>
+                </Box>
+              ) : (
+                <Text wrap={href !== undefined ? 'truncate-end' : undefined}>
+                  <Text bold>{href !== undefined ? <Link href={href}>{`#${m.number}`}</Link> : `#${m.number}`}</Text>
+                  {rest}
+                </Text>
+              )}
               {note(milestoneNote(m))}
             </Box>
           )

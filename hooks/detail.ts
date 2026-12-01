@@ -1,7 +1,7 @@
 import { read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { DetailComment, DetailKind, DetailState, DetailView, IssueDetail, PullDetail } from '../types'
+import type { DetailComment, DetailKind, DetailState, DetailView, IssueDetail, MilestoneDetail, MilestoneIssue, PullDetail } from '../types'
 import { clean, cleanBody, gh } from './github'
 
 // The engine's scan follows only references written in this file, so the
@@ -119,6 +119,19 @@ export function shapePull(raw: RawPullView): PullDetail {
 
 const isNumber = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0
 
+type RawMilestoneView = { title?: string; description?: string | null }
+type RawMilestoneIssue = { number?: unknown; title?: string; state?: string }
+
+export function shapeMilestone(raw: RawMilestoneView, issues: unknown): MilestoneDetail {
+  const list = Array.isArray(issues) ? (issues as RawMilestoneIssue[]) : []
+  const rows: MilestoneIssue[] = []
+  for (const issue of list) {
+    if (isNumber(issue?.number)) rows.push({ number: issue.number, title: clean(issue.title), state: clean(issue.state).toLowerCase() })
+  }
+
+  return { kind: 'milestone', title: clean(raw.title), description: shapeText(raw.description, MAX_BODY), issues: rows }
+}
+
 // A failed read's message: its first line, cleaned.
 const firstLine = (err: unknown): string =>
   clean(err instanceof Error ? err.message : String(err)).split('\n')[0]?.trim() || 'read failed'
@@ -129,6 +142,14 @@ const firstLine = (err: unknown): string =>
 export async function loadDetail($: EngineInterface, kind: DetailKind, n: number): Promise<DetailView> {
   if (!isNumber(n)) return { error: 'not a valid number' }
   try {
+    if (kind === 'milestone') {
+      const [raw, issues] = await Promise.all([
+        gh($, ['api', `repos/{owner}/{repo}/milestones/${n}`]),
+        gh($, ['issue', 'list', '--milestone', String(n), '--state', 'all', '--limit', '200', '--json', 'number,title,state']),
+      ])
+
+      return shapeMilestone(raw as RawMilestoneView, issues)
+    }
     if (kind === 'issue') {
       const raw = await gh($, [
         'issue', 'view', String(n),
@@ -149,10 +170,16 @@ export async function loadDetail($: EngineInterface, kind: DetailKind, n: number
 }
 
 // A press on a row: the view is `loading` at once, the read lands later, and
-// only while the stack's top entry still names this item.
-export async function openDetail($: EngineInterface, kind: DetailKind, n: number): Promise<void> {
+// only while the stack's top entry still names this item. A press from the
+// list starts a one-entry stack; `push` (a press inside a milestone view)
+// adds an entry on top of the current stack.
+export async function openDetail($: EngineInterface, kind: DetailKind, n: number, push = false): Promise<void> {
   if (!isNumber(n)) return
-  await update($, detail, () => ({ stack: [{ kind, number: n, view: 'loading' }] }))
+  await update($, detail, (state: DetailState | null | undefined): DetailState => {
+    const entry = { kind, number: n, view: 'loading' as const }
+
+    return { stack: push ? [...(state?.stack ?? []), entry] : [entry] }
+  })
   const view = await loadDetail($, kind, n)
   await update($, detail, (state: DetailState | null | undefined): DetailState => {
     const stack = state?.stack ?? []

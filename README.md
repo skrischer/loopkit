@@ -91,6 +91,11 @@ ctrl+click opens it. A terminal without hyperlink support shows the address
 after the number instead, which cuts the rest of the row at the pane's edge.
 The status line stays text.
 
+A press on an issue, PR or milestone row (a click in the fullscreen layout, or
+Tab to it and Enter once the pane has the focus) shows its details in the pane:
+an issue's or PR's body and last comments, a milestone's issues. `Back`
+returns.
+
 `/loopkit-status` opens the pane and refreshes it from GitHub, even mid-turn.
 Otherwise it refreshes every two minutes, after a turn (at most once every 15
 seconds) and after a `gh pr merge`.
@@ -101,10 +106,10 @@ columns, and keeps it waiting below that; once you have opened it, it stays from
 
 The pane is read-only: it reads GitHub through `gh` read commands and the
 session through its hooks, writes nothing to GitHub or disk, and offers only
-open and refresh, plus the links the terminal opens. It is active only in a
-loopkit project (a working directory whose `docs/workflow.md` has `# Workflow
-contract` as its first heading) and stays silent elsewhere. Verified on Claude
-Code 2.1.333; mods are on by default from 2.1.287.
+open and refresh, plus the links the terminal opens and the detail view. It is
+active only in a loopkit project (a working directory whose `docs/workflow.md`
+has `# Workflow contract` as its first heading) and stays silent elsewhere.
+Verified on Claude Code 2.1.333; mods are on by default from 2.1.287.
 
 ## Requirements
 

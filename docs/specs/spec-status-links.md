@@ -419,3 +419,4 @@ Each issue references this spec path in its body.
 Implementation choices only, added pre-merge on the issue branch.
 
 - #369: a non-`https` autolink (`<target>`) is rewritten to its target text beside the inline `[text](target)` form (C9); the detail's `Back` sits after the comments, as in the design, with `b` reaching it from anywhere in the view.
+- #370: a milestone's own press and the Needs you `qa` row share one kind `milestone`; the milestone view draws its description as the `detail-body` `Markdown` and its issue count as `closed/total` in the fields line; a press inside it pushes an `issue` entry (`openDetail` with `push`), so `Back` pops to the milestone, then to the list.

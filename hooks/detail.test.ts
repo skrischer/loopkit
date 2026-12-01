@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { loadDetail, safeLinks, shapeComments, shapeIssue, shapePull } from './detail'
+import { loadDetail, safeLinks, shapeComments, shapeIssue, shapeMilestone, shapePull } from './detail'
 
 test('control characters are stripped; bodies and comments keep their newlines', () => {
   const issue = shapeIssue({ title: 'a\u001b[31mb\nc', body: 'x\u0000y\nz\r\u009f', labels: [{ name: 'l\u0007' }] })
@@ -57,4 +57,12 @@ test('a number that is not a positive safe integer runs no command', async ($, o
     expect(await loadDetail($, 'issue', n)).toEqual({ error: 'not a valid number' })
   }
   expect(ran).toEqual([])
+})
+
+test('a milestone is shaped inert: control characters stripped, https-only links, bad issue numbers dropped', () => {
+  const m = shapeMilestone(
+    { title: 'a\u0007b', description: 'x\u0000y [a](javascript:x)\nz' },
+    [{ number: 4, title: 't\u001b', state: 'OPEN' }, { number: -1, title: 'no' }, { number: 'x', title: 'no' }, null],
+  )
+  expect(m).toEqual({ kind: 'milestone', title: 'ab', description: 'xy [a]\nz', issues: [{ number: 4, title: 't', state: 'open' }] })
 })

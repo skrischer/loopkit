@@ -61,8 +61,15 @@ export type PullDetail = {
   body: string
   comments: DetailComment[]
 }
-export type DetailKind = 'issue' | 'pull'
-export type DetailView = 'loading' | { error: string } | IssueDetail | PullDetail
+export type MilestoneIssue = { number: number; title: string; state: string }
+export type MilestoneDetail = {
+  kind: 'milestone'
+  title: string
+  description: string
+  issues: MilestoneIssue[]
+}
+export type DetailKind = 'issue' | 'pull' | 'milestone'
+export type DetailView = 'loading' | { error: string } | IssueDetail | PullDetail | MilestoneDetail
 // The pane's detail view: a stack of opened items, the top one drawn. An empty
 // stack, or an unset atom, draws the list.
 export type DetailEntry = { kind: DetailKind; number: number; view: DetailView }
