@@ -47,6 +47,30 @@ export function titlesOf(issues: RawIssue[], prs: RawPr[]): Pick<Snapshot, 'titl
 
 export type Derived = Pick<Snapshot, 'gates' | 'milestones' | 'upNext'>
 
+// The repository's web URL: https, a host, an owner and a repo, nothing more.
+const REPO_URL = /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/
+
+// The URL when it has that shape, else undefined. Read from GitHub: inert
+// data that only ever becomes the base of a link.
+export function repoUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined
+  const hit = REPO_URL.exec(raw)
+  if (hit === null) return undefined
+  const dots = (part: string | undefined) => part === '.' || part === '..'
+
+  return dots(hit[1]) || dots(hit[2]) ? undefined : raw
+}
+
+export type Page = 'issues' | 'pull' | 'milestone'
+
+// A GitHub page's address: the repository URL, a page and a stored number,
+// nothing else; undefined when either part is not valid.
+export function pageUrl(url: string | undefined, page: Page, n: number | undefined): string | undefined {
+  if (repoUrl(url) === undefined || n === undefined || !Number.isSafeInteger(n) || n <= 0) return undefined
+
+  return `${url}/${page}/${n}`
+}
+
 // Control characters: C0 and C1 (with DEL). Bodies keep their newlines.
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g
 const CONTROL_KEEP_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g
@@ -111,7 +135,7 @@ export function derive(input: DeriveInput): Derived {
     if (!isLiving(ms.description) && ms.open_issues === 0 && ms.closed_issues > 0) {
       qa.push({
         n: ms.number,
-        item: { kind: 'qa', ref: `milestone #${ms.number}`, title: clean(ms.title), note: 'milestone QA' },
+        item: { kind: 'qa', ref: `milestone #${ms.number}`, title: clean(ms.title), note: 'milestone QA', number: ms.number },
       })
     }
   }
@@ -122,7 +146,7 @@ export function derive(input: DeriveInput): Derived {
     if (branch.startsWith('docs/') && title.startsWith('docs(spec)') && !title.includes('archive')) {
       spec.push({
         n: pr.number,
-        item: { kind: 'spec', ref: `PR #${pr.number}`, title, note: `spec acceptance · ${branch}` },
+        item: { kind: 'spec', ref: `PR #${pr.number}`, title, note: `spec acceptance · ${branch}`, number: pr.number },
       })
     }
   }
@@ -141,7 +165,7 @@ export function derive(input: DeriveInput): Derived {
     if (labels.includes('blocked:human')) {
       parked.push({
         n: issue.number,
-        item: { kind: 'parked', ref: `#${issue.number}`, title, note: `blocked:human · ${where}` },
+        item: { kind: 'parked', ref: `#${issue.number}`, title, note: `blocked:human · ${where}`, number: issue.number },
       })
       bump(blocked, msNumber)
     } else if (labels.includes('needs:planning')) {
@@ -152,6 +176,7 @@ export function derive(input: DeriveInput): Derived {
           ref: `#${issue.number}`,
           title,
           note: 'needs:planning · re-run /loopkit:plan',
+          number: issue.number,
         },
       })
       bump(blocked, msNumber)
@@ -162,7 +187,7 @@ export function derive(input: DeriveInput): Derived {
     } else if (dependencies(cleanBody(issue.body)).some(n => openIssues.has(n))) {
       bump(blocked, msNumber)
     } else {
-      frontier.push({ kind: 'frontier', ref: `#${issue.number}`, title, note: where })
+      frontier.push({ kind: 'frontier', ref: `#${issue.number}`, title, note: where, number: issue.number })
     }
   }
 
@@ -246,7 +271,7 @@ export async function refresh($: EngineInterface): Promise<void> {
     let next: Snapshot
     try {
       const [repo, issues, prs, restMilestones, roadmap] = await Promise.all([
-        gh($, ['repo', 'view', '--json', 'nameWithOwner']) as Promise<{ nameWithOwner: string }>,
+        gh($, ['repo', 'view', '--json', 'nameWithOwner,url']) as Promise<{ nameWithOwner: string; url?: string }>,
         gh($, [
           'issue', 'list', '--state', 'open', '--limit', '200',
           '--json', 'number,title,body,labels,milestone,projectItems',
@@ -261,6 +286,7 @@ export async function refresh($: EngineInterface): Promise<void> {
       const milestones = await Promise.all(restMilestones.map(ms => countedMilestone($, ms)))
       next = {
         repo: clean(repo.nameWithOwner),
+        url: repoUrl(repo.url),
         fetchedAt: lastRefreshAt,
         error: null,
         ...derive({ issues, prs, milestones, roadmap }),
@@ -270,6 +296,7 @@ export async function refresh($: EngineInterface): Promise<void> {
       const prev = await read($, snapshot)
       next = {
         repo: prev?.repo ?? '',
+        url: prev?.url,
         fetchedAt: prev?.fetchedAt ?? lastRefreshAt,
         error: clean(err instanceof Error ? err.message : String(err)),
         gates: prev?.gates ?? [],

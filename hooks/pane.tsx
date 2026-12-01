@@ -2,7 +2,8 @@ import { atom, read } from 'claude-code'
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code'
 
 import type { Ask, Asking, Beat, FeedEvent, Item, Meters, MilestoneRow, Snapshot, Task } from '../types'
-import { refresh } from './github'
+import { pageUrl, refresh } from './github'
+import type { Page } from './github'
 import { headerLine } from './meters'
 
 // The engine's scan follows only references written in this file, so the
@@ -94,6 +95,26 @@ export function cutEvent(kind: string, text: string, width: number): string {
   return room >= 2 ? lead + cut(title, room) + tail : cut(text, width)
 }
 
+// The GitHub page a numbered item or event links to, by its kind.
+const PAGE: Record<string, Page> = {
+  qa: 'milestone',
+  spec: 'pull',
+  escalated: 'issues',
+  parked: 'issues',
+  frontier: 'issues',
+  'issue-closed': 'issues',
+  'merge-failed': 'pull',
+}
+
+export function pageOf(kind: string): Page | undefined {
+  return PAGE[kind]
+}
+
+// The reference an event's text leads with, when the event links.
+export function eventRef(kind: string, n: number): string {
+  return kind === 'merge-failed' ? `PR #${n}` : `#${n}`
+}
+
 export type PaneState = {
   snap: Snapshot | null
   held: readonly Ask[]
@@ -165,7 +186,7 @@ export async function openRows($: EngineInterface): Promise<number | undefined> 
 }
 
 export async function renderPane($: EngineInterface, e: RenderInput): Promise<RenderElement> {
-  const { Box, Text, Button } = $.ui.resolve(e)
+  const { Box, Text, Button, Link } = $.ui.resolve(e)
   await read($, now)
   const at = await $.clock.now()
   // An unset atom reads undefined: the defaults live in types/index.d.ts.
@@ -201,15 +222,28 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
       {' ' + cut(text, width - mark.length - 1)}
     </Text>
   )
-  const refRow = (ref: string, text: string, noteText: string | undefined) => (
-    <Box flexDirection="column">
-      <Text>
-        <Text bold>{cut(ref, width)}</Text>
-        {text ? ' ' + cut(text, Math.max(0, width - ref.length - 1)) : ''}
-      </Text>
-      {noteText ? note(noteText) : null}
-    </Box>
-  )
+  // A reference drawn whole, as a link when it has an address.
+  const linkOr = (shown: string, ref: string, href: string | undefined) =>
+    href !== undefined && shown === ref ? <Link href={href}>{ref}</Link> : shown
+  const refRow = (ref: string, text: string, noteText: string | undefined, href?: string) => {
+    const shown = cut(ref, width)
+    const linked = href !== undefined && shown === ref
+
+    return (
+      <Box flexDirection="column">
+        <Text wrap={linked ? 'truncate-end' : undefined}>
+          <Text bold>{linkOr(shown, ref, href)}</Text>
+          {text ? ' ' + cut(text, Math.max(0, width - ref.length - 1)) : ''}
+        </Text>
+        {noteText ? note(noteText) : null}
+      </Box>
+    )
+  }
+  const itemHref = (item: Item): string | undefined => {
+    const page = pageOf(item.kind)
+
+    return page === undefined ? undefined : pageUrl(snap?.url, page, item.number)
+  }
   const heading = (label: string, count: number, color?: 'warning' | 'suggestion' | 'success') => (
     <Text bold color={color}>{`${label} (${count})`}</Text>
   )
@@ -253,7 +287,7 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
           {note(askNote(ask, at, callCount))}
         </Box>
       ))}
-      {gates.map(item => refRow(item.ref, item.title, item.note))}
+      {gates.map(item => refRow(item.ref, item.title, item.note, itemHref(item)))}
     </Box>
   )
 
@@ -297,11 +331,19 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         {shown.map(event => {
           const times = event.count > 1 ? ` ×${event.count}` : ''
           const stamp = clock(event.at)
+          const shown = cutEvent(event.kind, event.text, Math.max(1, width - stamp.length - 1 - times.length))
+          const page = pageOf(event.kind)
+          const href = page === undefined || event.number === undefined ? undefined : pageUrl(snap?.url, page, event.number)
+          const lead = event.number === undefined ? '' : eventRef(event.kind, event.number)
+          const linked =
+            href !== undefined && shown.startsWith(lead) && (shown.length === lead.length || shown[lead.length] === ' ')
 
           return (
-            <Text>
+            <Text wrap={linked ? 'truncate-end' : undefined}>
               <Text dimColor>{stamp}</Text>
-              {' ' + cutEvent(event.kind, event.text, Math.max(1, width - stamp.length - 1 - times.length))}
+              {' '}
+              {linked ? <Link href={href}>{lead}</Link> : null}
+              {linked ? shown.slice(lead.length) : shown}
               {times ? <Text color="warning">{times}</Text> : null}
             </Text>
           )
@@ -330,11 +372,12 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         {snap.milestones.length === 0 ? <Text dimColor>No open milestone.</Text> : null}
         {snap.milestones.map(m => {
           const cells = bar(m.closed, m.total)
+          const href = pageUrl(snap.url, 'milestone', m.number)
 
           return (
             <Box flexDirection="column">
-              <Text>
-                <Text bold>{`#${m.number}`}</Text>
+              <Text wrap={href !== undefined ? 'truncate-end' : undefined}>
+                <Text bold>{href !== undefined ? <Link href={href}>{`#${m.number}`}</Link> : `#${m.number}`}</Text>
                 {` ${cut(m.title, Math.max(4, width - 31))} `}
                 <Text color="success">{cells.filled}</Text>
                 <Text dimColor>{cells.empty}</Text>
@@ -354,7 +397,7 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         {heading('Up next', snap.upNext.length, 'success')}
         {nextShown.length === 0 ? <Text dimColor>Nothing unblocked.</Text> : null}
         {nextShown.map(item =>
-          item.kind === 'phase' ? refRow(item.title, '', item.note) : refRow(item.ref, item.title, item.note),
+          item.kind === 'phase' ? refRow(item.title, '', item.note) : refRow(item.ref, item.title, item.note, itemHref(item)),
         )}
         {more(hidden)}
       </Box>

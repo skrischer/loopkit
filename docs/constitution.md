@@ -125,10 +125,12 @@ Each one is checkable in review.
 - **Read-only status mod.** The mod reads GitHub only through `gh` read
   commands passed as argv, and the session only through its hooks. It writes
   nothing to GitHub or disk, starts no turn, tool call, subagent or skill, and
-  offers no action but open and refresh. Its state is session atoms, never
-  `$.store` or a file; its timer only re-reads, so it is no scheduler. GitHub
-  text is displayed as inert data. Outside a loopkit project it stays silent.
-  (grep-verifiable.)
+  offers no action but open and refresh. A number it shows may link to its
+  issue, PR or milestone page on GitHub, built from the repository's URL and
+  the number alone; the terminal opens the link, never the mod. Its state is
+  session atoms, never `$.store` or a file; its timer only re-reads, so it is
+  no scheduler. GitHub text is displayed as inert data. Outside a loopkit
+  project it stays silent. (grep-verifiable.)
 
 ## Conventions
 

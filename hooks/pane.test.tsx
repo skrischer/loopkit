@@ -585,3 +585,175 @@ describe('session meters in the pane', () => {
     expect(opened[2]).toBe(second)
   })
 })
+
+describe('links in the pane', () => {
+  const URL = 'https://github.com/o/r'
+  const run = { command: 'loopkit-status', args: '', origin: { kind: 'composer' } } as const
+  // Every gate kind, a milestone row, a frontier issue and a phase.
+  const ghAll = (url: string | undefined) => ({
+    repo: url === undefined ? { nameWithOwner: 'o/r' } : { nameWithOwner: 'o/r', url },
+    issue: [
+      { number: 5, title: 'Needs a decision', body: '', labels: [{ name: 'blocked:human' }], milestone: { number: 7, title: 'alpha' }, projectItems: [] },
+      { number: 8, title: 'A fork', body: '', labels: [{ name: 'needs:planning' }], milestone: { number: 7, title: 'alpha' }, projectItems: [] },
+      { number: 6, title: 'Build it', body: '', labels: [], milestone: { number: 7, title: 'alpha' }, projectItems: [{ status: { name: 'Todo' } }] },
+    ],
+    pr: [{ number: 11, title: 'docs(spec): beta', headRefName: 'docs/beta', isDraft: false }],
+    api: [
+      { number: 7, title: 'alpha', open_issues: 3, closed_issues: 1 },
+      { number: 9, title: 'done', open_issues: 0, closed_issues: 2 },
+    ],
+    counts: { 7: states(3, 1), 9: states(0, 2) },
+  })
+  const links = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) =>
+    ((await ui.findAll({ type: 'Link' })) ?? []).map(hit => [hit.children.filter(c => typeof c === 'string').join(''), hit.props.href])
+  const failedMerge = (on: Host) =>
+    on('tool.call', () => ({ isError: true, result: undefined, text: 'Exit code 1\nnot mergeable' }) as never)
+
+  test('refresh reads the URL with the repository name', async ($, on) => {
+    const { ran, clock } = boot(on, ghAll(URL))
+    await $.session.start(start)
+    await clock.settle()
+    expect(ran).toContainEqual(['gh', 'repo', 'view', '--json', 'nameWithOwner,url'])
+  })
+
+  // Seeded state: what the mod reads back, whatever a refresh wrote.
+  const URLS = { url: URL }
+  const full = (over: Partial<Snapshot> = {}): Snapshot =>
+    snap({
+      ...URLS,
+      gates: [
+        { kind: 'qa', ref: 'milestone #9', title: 'done', note: 'milestone QA', number: 9 },
+        { kind: 'spec', ref: 'PR #11', title: 'docs(spec): beta', note: 'spec acceptance · docs/beta', number: 11 },
+        { kind: 'escalated', ref: '#8', title: 'A fork', note: 'needs:planning', number: 8 },
+        { kind: 'parked', ref: '#5', title: 'Needs a decision', note: 'blocked:human · alpha', number: 5 },
+      ],
+      milestones: [row(7)],
+      upNext: [
+        { kind: 'frontier', ref: '#6', title: 'Build it', note: 'alpha', number: 6 },
+        { kind: 'phase', ref: 'later', title: 'later', note: 'roadmap · /loopkit:plan' },
+      ],
+      ...over,
+    })
+  const FEED = [
+    { kind: 'issue-closed', text: '#3 Three closed', at: 0, count: 1, number: 3 },
+    { kind: 'merge-failed', text: 'PR #12 Twelve merge failed', at: 0, count: 1, number: 12 },
+    { kind: 'merge-failed', text: 'PR #13 elsewhere merge failed', at: 0, count: 1 },
+    { kind: 'denied', text: 'denied Bash: #4 no', at: 0, count: 1 },
+    // Cut through its reference at the pane's narrowest width.
+    { kind: 'merge-failed', text: 'PR #9007199254740991 merge failed', at: 0, count: 12, number: 9007199254740991 },
+  ]
+  const ASKS = [{ text: 'Needs you: check #2', firstSeen: 0, lastSeen: 0, count: 1, callsAt: 0 }]
+  const TASKS = [{ id: 't', kind: 'subagent', description: 'Implement #6', firstSeen: 0 }]
+  function seed(on: Host, values: Record<string, unknown>): void {
+    on('state.get', (_$, e, next) => {
+      const key = (e as { key?: string }).key ?? ''
+      if (!(key in values)) return next(e)
+      const value = key === 'snapshot' ? { shape: 'snapshot-2', value: values[key] } : values[key]
+
+      return { value: { value, version: 1 } } as never
+    })
+  }
+  const narrow = { ...PANE, props: { ...PANE.props, bodyColumns: 30 } }
+
+  test('each number links to its page; titles, notes, phases, asks, tasks and other events do not', async ($, on) => {
+    const { clock } = boot(on, ghOk)
+    seed(on, { snapshot: full(), events: FEED, asks: ASKS, tasks: TASKS })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(narrow)
+    const got = await links(ui)
+    expect(got).toEqual([
+      ['milestone #9', `${URL}/milestone/9`],
+      ['PR #11', `${URL}/pull/11`],
+      ['#8', `${URL}/issues/8`],
+      ['#5', `${URL}/issues/5`],
+      ['#7', `${URL}/milestone/7`],
+      ['#3', `${URL}/issues/3`],
+      ['PR #12', `${URL}/pull/12`],
+      ['#6', `${URL}/issues/6`],
+    ])
+    await ui.unmount()
+  })
+
+  test('the drawn texts and rows are the same with and without a URL; each linked row truncates', async ($, on) => {
+    const draw = async (snapshot: Snapshot) => {
+      const host = { snapshot, events: FEED.slice(0, 2), asks: [], tasks: [] }
+      return host
+    }
+    const { clock } = boot(on, ghOk)
+    let current: Record<string, unknown> = await draw(full())
+    on('state.get', (_$, e, next) => {
+      const key = (e as { key?: string }).key ?? ''
+      if (!(key in current)) return next(e)
+      const value = key === 'snapshot' ? { shape: 'snapshot-2', value: current[key] } : current[key]
+
+      return { value: { value, version: 1 } } as never
+    })
+    await $.session.start(start)
+    await clock.settle()
+    let ui = await $.ui.mount(PANE)
+    // A Link's found text carries its address; the drawn words are the rest.
+    const withUrl = (await texts(ui)).map(t => t.replace(/https:\/\/github\.com\/o\/r\/(?:issues|pull|milestone)\/\d+/g, ''))
+    const linked = (await links(ui)).length
+    const cut = ((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => hit.props.wrap === 'truncate-end')
+    expect(linked).toBe(8)
+    expect(cut).toHaveLength(linked)
+    for (const hit of cut) expect(JSON.stringify(hit.children)).toContain('"Link"')
+    await ui.unmount()
+    current = await draw(full({ url: undefined }))
+    ui = await $.ui.mount(PANE)
+    expect(await texts(ui)).toEqual(withUrl)
+    expect(await links(ui)).toEqual([])
+    expect(((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => hit.props.wrap === 'truncate-end')).toEqual([])
+    await ui.unmount()
+    const state = (s: Snapshot) => ({ snap: s, held: [], question: null, running: [], events: FEED.slice(0, 2), header: false })
+    expect(paneRows(state(full()))).toBe(paneRows(state(full({ url: undefined }))))
+  })
+
+  const strip = <T extends object>(rows: T[]): T[] =>
+    rows.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'number')) as T)
+
+  test('a snapshot stored without url draws as before, with no Link', async ($, on) => {
+    const { clock } = boot(on, ghOk)
+    seed(on, { snapshot: full({ url: undefined }), events: strip(FEED.slice(0, 2)), asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    const all = (await texts(ui)).join('\n')
+    expect(all).toContain('#5 Needs a decision')
+    expect(all).toContain('#3 Three closed')
+    expect(await links(ui)).toEqual([])
+    await ui.unmount()
+  })
+
+  test('items and events stored without number draw plain beside a valid URL', async ($, on) => {
+    const { clock } = boot(on, ghOk)
+    const bare = { ...full(), gates: strip(full().gates), upNext: strip(full().upNext) }
+    seed(on, { snapshot: bare, events: strip(FEED.slice(0, 2)), asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    expect((await texts(ui)).join('\n')).toContain('#5 Needs a decision')
+    // Only the milestone row, whose number is its own, links.
+    expect(await links(ui)).toEqual([['#7', `${URL}/milestone/7`]])
+    await ui.unmount()
+  })
+
+  test('an invalid URL is not kept; a failed read keeps the previous one', async ($, on) => {
+    const gh: Record<string, unknown> = ghAll('http://github.com/o/r')
+    const { clock } = boot(on, gh)
+    await $.session.start(start)
+    await clock.settle()
+    let ui = await $.ui.mount(PANE)
+    expect(await links(ui)).toEqual([])
+    await ui.unmount()
+    gh.repo = { nameWithOwner: 'o/r', url: URL }
+    await $.command.run(run)
+    gh.repo = undefined
+    await $.command.run(run)
+    ui = await $.ui.mount(PANE)
+    expect((await texts(ui)).join('\n')).toContain('no stub for repo')
+    expect((await links(ui)).length).toBeGreaterThan(0)
+    await ui.unmount()
+  })
+})
