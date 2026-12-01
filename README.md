@@ -86,14 +86,10 @@ the usage windows are not drawn: Claude Code's own status line shows them.
 The status line carries a one-line summary: `loopkit: <n> need you · #<m>
 <closed>/<total> · <n> running` (Claude Code adds the `loopkit: ` lead).
 
-Every issue, PR and milestone number in the pane is a link to its GitHub page:
-ctrl+click opens it. A terminal without hyperlink support shows the address
-after the number instead, which cuts the rest of the row at the pane's edge.
 The status line stays text.
 
-A press on an issue, PR or milestone row (a click in the fullscreen layout, or
-Tab to it and Enter once the pane has the focus) shows its details in the pane:
-an issue's or PR's body and last comments, a milestone's issues. `Back`
+A click on a number shows its details; ctrl+click opens GitHub. The details
+are an issue's or PR's body and last comments, or a milestone's issues. `Back`
 returns.
 
 `/loopkit-status` opens the pane and refreshes it from GitHub, even mid-turn.
