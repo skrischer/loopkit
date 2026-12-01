@@ -75,8 +75,8 @@ export function pageUrl(url: string | undefined, page: Page, n: number | undefin
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g
 const CONTROL_KEEP_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g
 
-const clean = (text: string | null | undefined): string => (text ?? '').replace(CONTROL, '')
-const cleanBody = (text: string | null | undefined): string => (text ?? '').replace(CONTROL_KEEP_NEWLINE, '')
+export const clean = (text: string | null | undefined): string => (text ?? '').replace(CONTROL, '')
+export const cleanBody = (text: string | null | undefined): string => (text ?? '').replace(CONTROL_KEEP_NEWLINE, '')
 
 const isLiving = (description: string | null | undefined): boolean =>
   /^\s*Track:\s*living-spec\b/im.test(cleanBody(description))
@@ -231,17 +231,19 @@ export function withIssueCounts(ms: RawMilestone, issues: RawIssueState[]): RawM
 }
 
 // The module's only process call site. argv, no shell: of everything read from
-// GitHub, only a validated milestone number reaches a command.
-async function gh($: EngineInterface, args: string[]): Promise<unknown> {
+// GitHub, only a validated number (a milestone's, or an item the human pressed)
+// reaches a command.
+export async function gh($: EngineInterface, args: string[]): Promise<unknown> {
   const { exitCode, stdout, stderr } = await $.process.run(['gh', ...args])
   if (exitCode !== 0) throw new Error(stderr.trim().split('\n')[0] || `gh ${args[0]} failed`)
 
   return JSON.parse(stdout)
 }
 
-// The one deliberate exception to "nothing from GitHub becomes an argument":
-// the milestone number, a validated integer in an argv. A milestone without
-// such a number keeps its REST counters.
+// The refresh's one exception to "nothing from GitHub becomes an argument":
+// the milestone number, a validated integer in an argv (the detail reads in
+// hooks/detail.ts take the number of the row the human pressed the same way).
+// A milestone without such a number keeps its REST counters.
 async function countedMilestone($: EngineInterface, ms: RawMilestone): Promise<RawMilestone> {
   if (!Number.isInteger(ms.number) || ms.number <= 0) return ms
   const issues = await gh($, [

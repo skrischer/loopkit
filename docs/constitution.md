@@ -127,7 +127,9 @@ Each one is checkable in review.
   nothing to GitHub or disk, starts no turn, tool call, subagent or skill, and
   offers no action but open and refresh. A number it shows may link to its
   issue, PR or milestone page on GitHub, built from the repository's URL and
-  the number alone; the terminal opens the link, never the mod. Its state is
+  the number alone; the terminal opens the link, never the mod. A press on an
+  issue, PR or milestone row reads that item with `gh` and shows it in the
+  pane; the view writes nothing and follows no link in what it shows. Its state is
   session atoms, never `$.store` or a file; its timer only re-reads, so it is
   no scheduler. GitHub text is displayed as inert data. Outside a loopkit
   project it stays silent. (grep-verifiable.)

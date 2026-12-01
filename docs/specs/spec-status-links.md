@@ -417,3 +417,5 @@ Each issue references this spec path in its body.
 ## Decision log
 
 Implementation choices only, added pre-merge on the issue branch.
+
+- #369: a non-`https` autolink (`<target>`) is rewritten to its target text beside the inline `[text](target)` form (C9); the detail's `Back` sits after the comments, as in the design, with `b` reaching it from anywhere in the view.

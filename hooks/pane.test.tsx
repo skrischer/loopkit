@@ -152,7 +152,7 @@ type Host = Parameters<Parameters<typeof test>[1]>[1]
 
 // Boots the mod in a loopkit project with stubbed gh answers; returns the
 // recorded argv and the mock clock.
-function boot(on: Host, gh: Record<string, unknown>, workflow = '# Workflow contract\n', roadmap: string | null = null, hang = false) {
+function boot(on: Host, gh: Record<string, unknown>, workflow = '# Workflow contract\n', roadmap: string | null = null, hang = false, gate: Promise<void> | null = null) {
   const ran: string[][] = []
   const status: (string | undefined)[] = []
   on('ui.status', (_$, e) => {
@@ -177,11 +177,12 @@ function boot(on: Host, gh: Record<string, unknown>, workflow = '# Workflow cont
   on('process.run', async (_$, e) => {
     ran.push([...e.argv])
     if (hang) await new Promise(() => undefined)
+    if (gate !== null && e.argv[1] === 'issue' && e.argv[2] === 'view' && e.argv[3] === '6') await gate
     const key = e.argv[1] === 'api' ? 'api' : `${e.argv[1]} ${e.argv[2]}`.trim()
     const milestone = e.argv.indexOf('--milestone')
     const out = milestone > 0
       ? (gh.counts as Record<string, unknown> | undefined)?.[e.argv[milestone + 1] ?? '']
-      : gh[e.argv[1] === 'api' ? 'api' : (e.argv[1] ?? '')]
+      : (`${e.argv[1]} ${e.argv[2]}` in gh ? gh[`${e.argv[1]} ${e.argv[2]}`] : gh[e.argv[1] === 'api' ? 'api' : (e.argv[1] ?? '')])
     if (out === undefined) return { value: { exitCode: 1, stderr: `no stub for ${key}\n`, stdout: '' } }
 
     return { value: { exitCode: 0, stdout: JSON.stringify(out), stderr: '' } }
@@ -215,6 +216,9 @@ const texts = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) => {
 
   return out
 }
+
+const buttonTexts = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) =>
+  ((await ui.findAll({ type: 'Button' })) ?? []).map(hit => hit.text ?? '')
 
 describe('the pane', () => {
   test('before the first snapshot, while the first read is out', async ($, on) => {
@@ -719,8 +723,9 @@ describe('links in the pane', () => {
     await $.session.start(start)
     await clock.settle()
     const ui = await $.ui.mount(PANE)
-    const all = (await texts(ui)).join('\n')
-    expect(all).toContain('#5 Needs a decision')
+    const all = [...(await texts(ui)), ...(await buttonTexts(ui))].join('\n')
+    expect(all).toContain('#5')
+    expect(all).toContain(' Needs a decision')
     expect(all).toContain('#3 Three closed')
     expect(await links(ui)).toEqual([])
     await ui.unmount()
@@ -754,6 +759,171 @@ describe('links in the pane', () => {
     ui = await $.ui.mount(PANE)
     expect((await texts(ui)).join('\n')).toContain('no stub for repo')
     expect((await links(ui)).length).toBeGreaterThan(0)
+    await ui.unmount()
+  })
+})
+
+describe('the detail view', () => {
+  const URL = 'https://github.com/o/r'
+  const items = snap({
+    url: URL,
+    gates: [
+      { kind: 'qa', ref: 'milestone #9', title: 'done', note: 'milestone QA', number: 9 },
+      { kind: 'spec', ref: 'PR #11', title: 'docs(spec): beta', note: 'spec acceptance · docs/beta', number: 11 },
+      { kind: 'escalated', ref: '#8', title: 'A fork', note: 'needs:planning', number: 8 },
+      { kind: 'parked', ref: '#5', title: 'Needs a decision', note: 'blocked:human · alpha', number: 5 },
+    ],
+    milestones: [row(7)],
+    upNext: [
+      { kind: 'frontier', ref: '#6', title: 'Build it', note: 'alpha', number: 6 },
+      { kind: 'frontier', ref: '#7', title: 'No number here' },
+      { kind: 'phase', ref: 'later', title: 'later', note: 'roadmap · /loopkit:plan' },
+    ],
+  })
+  const FEED = [{ kind: 'issue-closed', text: '#3 Three closed', at: 0, count: 1, number: 3 }]
+  const issueView = {
+    number: 6,
+    title: 'Build it',
+    state: 'OPEN',
+    body: 'Goal text\nDepends on: #3\n[bad](javascript:alert(1)) [ok](https://example.com)',
+    labels: [{ name: 'feat' }, { name: 'ui' }],
+    milestone: { title: 'alpha' },
+    projectItems: [{ status: { name: 'Todo' } }],
+    comments: [{ author: { login: 'bob' }, body: 'looks good', createdAt: '2026-12-01T10:00:00Z' }],
+  }
+  const pullView = {
+    number: 11,
+    title: 'docs(spec): beta',
+    state: 'OPEN',
+    body: 'Spec body',
+    headRefName: 'docs/beta',
+    isDraft: true,
+    comments: [],
+  }
+  function seed(on: Host, values: Record<string, unknown>): void {
+    on('state.get', (_$, e, next) => {
+      const key = (e as { key?: string }).key ?? ''
+      if (!(key in values)) return next(e)
+      const value = key === 'snapshot' ? { shape: 'snapshot-2', value: values[key] } : values[key]
+
+      return { value: { value, version: 1 } } as never
+    })
+  }
+  const gh = { ...ghOk, 'issue view': issueView, 'pr view': pullView }
+  const reads = (ran: string[][]) => ran.filter(a => a[1] !== 'repo' && a[2] === 'view')
+  const drawn = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) => (await texts(ui)).join('\n')
+
+  test('issue and PR rows of Needs you and Up next are a Link and a plain Button; nothing else is', async ($, on) => {
+    const { clock } = boot(on, gh)
+    seed(on, { snapshot: items, events: FEED, asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    const buttons = (await ui.findAll({ type: 'Button' })) ?? []
+    expect(buttons.map(b => b.props.key)).toEqual(['needs-pull-11', 'needs-issue-8', 'needs-issue-5', 'next-issue-6', 'Refresh'])
+    for (const b of buttons.slice(0, 4)) expect(b.props.plain).toBe(true)
+    expect(buttons[3]?.text).toBe(' Build it')
+    const boxes = ((await ui.findAll({ type: 'Box' })) ?? []).filter(b => b.props.flexWrap === 'nowrap')
+    expect(boxes).toHaveLength(4)
+    for (const box of boxes) {
+      expect(box.children.map(c => (typeof c === 'object' ? (c as { type?: string }).type : c))).toEqual(['Text', 'Button'])
+      expect(JSON.stringify(box.children[0])).toContain('"Link"')
+    }
+    // The milestone row, the event, the phase and the row without a number hold no Button.
+    expect(buttons.map(b => b.text).join('|')).not.toMatch(/m7|Three closed|later|No number here/)
+    await ui.unmount()
+  })
+
+  test('a press shows the issue detail, runs the gh view argv once and opens no pane; Back returns', async ($, on) => {
+    const { clock, ran, opened } = boot(on, gh)
+    seed(on, { snapshot: items, events: [], asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const before = opened.length
+    const ui = await $.ui.mount(PANE)
+    await ui.press({ key: 'next-issue-6' })
+    await clock.settle()
+    expect(reads(ran)).toEqual([
+      ['gh', 'issue', 'view', '6', '--json', 'number,title,state,body,labels,milestone,projectItems,comments'],
+    ])
+    const all = await drawn(ui)
+    expect(all).toContain('Build it')
+    expect(all).toContain('issue · open · alpha · Todo · labels: feat, ui')
+    expect(all).toContain('Depends on: #3')
+    expect(all).not.toContain('Needs you')
+    const md = (await ui.findAll({ type: 'Markdown' })) ?? []
+    expect(md.map(m => m.props.key)).toEqual(['detail-body', 'detail-comment-0'])
+    expect(md[0]?.props.text).not.toContain('javascript')
+    expect(md[0]?.props.text).toContain('[bad] [ok](https://example.com)')
+    expect(md[1]?.props.text).toBe('looks good')
+    const argvs = ran.length
+    const shownBefore = await drawn(ui)
+    await ui.press({ key: 'detail-body', link: { href: 'https://example.com' } as never })
+    await clock.settle()
+    expect(ran.length).toBe(argvs)
+    expect(opened.length).toBe(before)
+    expect(await drawn(ui)).toBe(shownBefore)
+    expect(all).toContain('bob · 2026-12-01')
+    expect(opened.length).toBe(before)
+    const back = await ui.find({ type: 'Button', text: /Back/ })
+    expect(back?.props.hotkey).toBe('b')
+    expect(back?.props.plain).toBe(true)
+    await ui.press({ key: 'detail-back' })
+    await clock.settle()
+    expect(await drawn(ui)).toContain('Needs you (4)')
+    expect(reads(ran)).toHaveLength(1)
+    await ui.unmount()
+  })
+
+  test('a press on a PR row shows the PR detail', async ($, on) => {
+    const { clock, ran } = boot(on, gh)
+    seed(on, { snapshot: items, events: [], asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    await ui.press({ key: 'needs-pull-11' })
+    await clock.settle()
+    expect(reads(ran)).toEqual([['gh', 'pr', 'view', '11', '--json', 'number,title,state,body,headRefName,isDraft,comments']])
+    const all = await drawn(ui)
+    expect(all).toContain('PR #11 docs(spec): beta')
+    expect(all).toContain('pull request · open · docs/beta · draft')
+    await ui.unmount()
+  })
+
+  test('an unset detail draws the list; a late answer never overwrites a newer press', async ($, on) => {
+    let release = () => {}
+    const held = new Promise<void>(resolve => { release = resolve })
+    const { clock } = boot(on, gh, '# Workflow contract\n', null, false, held)
+    seed(on, { snapshot: items, events: [], asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    expect(await drawn(ui)).toContain('Needs you (4)')
+    await ui.press({ key: 'next-issue-6' })
+    await clock.settle()
+    await ui.press({ key: 'detail-back' })
+    await clock.settle()
+    await ui.press({ key: 'needs-pull-11' })
+    await clock.settle()
+    release()
+    await clock.settle()
+    const all = await drawn(ui)
+    expect(all).toContain('PR #11 docs(spec): beta')
+    expect(all).not.toContain('Goal text')
+    await ui.unmount()
+  })
+
+  test('a failed read draws its first error line', async ($, on) => {
+    const { clock } = boot(on, { ...ghOk, 'issue view': undefined })
+    seed(on, { snapshot: items, events: [], asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    await ui.press({ key: 'next-issue-6' })
+    await clock.settle()
+    const all = await drawn(ui)
+    expect(all).toContain('no stub for issue view')
+    expect(await ui.find({ type: 'Button', text: /Back/ })).toBeTruthy()
     await ui.unmount()
   })
 })

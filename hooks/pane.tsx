@@ -1,7 +1,8 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface, RenderElement, RenderInput } from 'claude-code'
 
-import type { Ask, Asking, Beat, FeedEvent, Item, Meters, MilestoneRow, Snapshot, Task } from '../types'
+import type { Ask, Asking, Beat, DetailComment, DetailEntry, DetailKind, FeedEvent, Item, Meters, MilestoneRow, Snapshot, Task } from '../types'
+import { closeDetail, openDetail } from './detail'
 import { pageUrl, refresh } from './github'
 import type { Page } from './github'
 import { headerLine } from './meters'
@@ -20,6 +21,7 @@ const meters = { plugin: 'loopkit', key: 'meters' } as const
 const beat = { plugin: 'loopkit', key: 'beat' } as const
 const lastText = { plugin: 'loopkit', key: 'lastText' } as const
 const events = { plugin: 'loopkit', key: 'events' } as const
+const detail = { plugin: 'loopkit', key: 'detail' } as const
 
 const MIN_WIDTH = 30
 const BAR_CELLS = 10
@@ -106,6 +108,14 @@ const PAGE: Record<string, Page> = {
   'merge-failed': 'pull',
 }
 
+// The detail kind a row's press opens, by its item kind (a milestone row has none yet).
+const DETAIL: Record<string, DetailKind> = {
+  spec: 'pull',
+  escalated: 'issue',
+  parked: 'issue',
+  frontier: 'issue',
+}
+
 export function pageOf(kind: string): Page | undefined {
   return PAGE[kind]
 }
@@ -114,6 +124,8 @@ export function pageOf(kind: string): Page | undefined {
 export function eventRef(kind: string, n: number): string {
   return kind === 'merge-failed' ? `PR #${n}` : `#${n}`
 }
+
+type Press = { key: string; onPress: () => void }
 
 export type PaneState = {
   snap: Snapshot | null
@@ -186,11 +198,11 @@ export async function openRows($: EngineInterface): Promise<number | undefined> 
 }
 
 export async function renderPane($: EngineInterface, e: RenderInput): Promise<RenderElement> {
-  const { Box, Text, Button, Link } = $.ui.resolve(e)
+  const { Box, Text, Button, Link, Markdown } = $.ui.resolve(e)
   await read($, now)
   const at = await $.clock.now()
   // An unset atom reads undefined: the defaults live in types/index.d.ts.
-  const [snapRead, refreshingRead, heldRead, questionRead, runningRead, callsRead, metersRead, beatRead, textRead, eventsRead] = await Promise.all([
+  const [snapRead, refreshingRead, heldRead, questionRead, runningRead, callsRead, metersRead, beatRead, textRead, eventsRead, detailRead] = await Promise.all([
     read($, snapshot),
     read($, isRefreshing),
     read($, asks),
@@ -201,6 +213,7 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
     read($, beat),
     read($, lastText),
     read($, events),
+    read($, detail),
   ])
   const snap: Snapshot | null = snapRead ?? null
   const refreshing = refreshingRead ?? false
@@ -213,6 +226,8 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
   const header = headerLine(meterRead, (beatRead ?? null) as Beat | null, textRead ?? null, at)
   const width = Math.max(MIN_WIDTH, e.props.bodyColumns)
 
+  // One blank line: the design's gap after the header, between sections and before Refresh.
+  const gap = <Text>{' '}</Text>
   const note = (text: string) => <Text dimColor>{'  ' + cut(text, width - 2)}</Text>
   const title = (mark: string, markColor: 'warning' | 'suggestion' | undefined, text: string) => (
     <Text>
@@ -225,19 +240,39 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
   // A reference drawn whole, as a link when it has an address.
   const linkOr = (shown: string, ref: string, href: string | undefined) =>
     href !== undefined && shown === ref ? <Link href={href}>{ref}</Link> : shown
-  const refRow = (ref: string, text: string, noteText: string | undefined, href?: string) => {
+  const refRow = (ref: string, text: string, noteText: string | undefined, href?: string, press?: Press) => {
     const shown = cut(ref, width)
     const linked = href !== undefined && shown === ref
+    const rest = text ? ' ' + cut(text, Math.max(0, width - ref.length - 1)) : ''
 
     return (
       <Box flexDirection="column">
-        <Text wrap={linked ? 'truncate-end' : undefined}>
-          <Text bold>{linkOr(shown, ref, href)}</Text>
-          {text ? ' ' + cut(text, Math.max(0, width - ref.length - 1)) : ''}
-        </Text>
+        {press !== undefined && shown === ref ? (
+          <Box flexDirection="row" flexWrap="nowrap">
+            <Text wrap={linked ? 'truncate-end' : undefined}>
+              <Text bold>{linkOr(shown, ref, href)}</Text>
+            </Text>
+            <Button plain key={press.key} onPress={press.onPress}>
+              {rest || ' '}
+            </Button>
+          </Box>
+        ) : (
+          <Text wrap={linked ? 'truncate-end' : undefined}>
+            <Text bold>{linkOr(shown, ref, href)}</Text>
+            {rest}
+          </Text>
+        )}
         {noteText ? note(noteText) : null}
       </Box>
     )
+  }
+  // The press of an issue or PR row: its detail view, keyed by section, kind and number.
+  const itemPress = (section: string, item: Item): Press | undefined => {
+    const kind = DETAIL[item.kind]
+    const n = item.number
+    if (kind === undefined || n === undefined || !Number.isSafeInteger(n) || n <= 0) return undefined
+
+    return { key: `${section}-${kind}-${n}`, onPress: () => void openDetail($, kind, n).catch(() => undefined) }
   }
   const itemHref = (item: Item): string | undefined => {
     const page = pageOf(item.kind)
@@ -247,8 +282,6 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
   const heading = (label: string, count: number, color?: 'warning' | 'suggestion' | 'success') => (
     <Text bold color={color}>{`${label} (${count})`}</Text>
   )
-  // One blank line: the design's gap after the header, between sections and before Refresh.
-  const gap = <Text>{' '}</Text>
   const more = (n: number) => (n > 0 ? <Text dimColor>{`+${n} more`}</Text> : null)
 
   // Header: the repo line, then the dim header line with its limit part in the warning colour.
@@ -287,9 +320,72 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
           {note(askNote(ask, at, callCount))}
         </Box>
       ))}
-      {gates.map(item => refRow(item.ref, item.title, item.note, itemHref(item)))}
+      {gates.map(item => refRow(item.ref, item.title, item.note, itemHref(item), itemPress('needs', item)))}
     </Box>
   )
+
+  // The detail view of the pressed item, drawn in place of the list.
+  const stack = detailRead?.stack ?? []
+  const top: DetailEntry | undefined = stack[stack.length - 1]
+  if (top !== undefined) {
+    const back = (
+      <Button plain key="detail-back" hotkey="b" onPress={() => void closeDetail($).catch(() => undefined)}>
+        Back
+      </Button>
+    )
+    const isPull = top.kind === 'pull'
+    const ref = isPull ? `PR #${top.number}` : `#${top.number}`
+    const href = pageUrl(snap?.url, isPull ? 'pull' : 'issues', top.number)
+    const view = top.view
+    const loaded = typeof view === 'object' && 'kind' in view ? view : null
+    const heading = (
+      <Text wrap="truncate-end">
+        <Text bold>{href === undefined ? ref : <Link href={href}>{ref}</Link>}</Text>
+        {loaded ? ' ' + cut(loaded.title, Math.max(0, width - ref.length - 1)) : ''}
+      </Text>
+    )
+    const fields = loaded === null ? null : loaded.kind === 'issue' ? (
+      <Text dimColor>
+        {cut(
+          [
+            'issue',
+            loaded.state,
+            loaded.milestone ?? 'no milestone',
+            loaded.status ?? 'no status',
+            `labels: ${loaded.labels.length > 0 ? loaded.labels.join(', ') : 'none'}`,
+          ].join(' · '),
+          width,
+        )}
+      </Text>
+    ) : (
+      <Text dimColor>{cut(['pull request', loaded.state, loaded.branch, loaded.draft ? 'draft' : 'ready'].join(' · '), width)}</Text>
+    )
+    const noLink = () => undefined
+    const commentRow = (c: DetailComment, i: number) => (
+      <Box flexDirection="column">
+        <Text dimColor>{cut(`${c.author} · ${c.at}`, width)}</Text>
+        <Markdown key={`detail-comment-${i}`} text={c.body} onLinkPress={noLink} />
+      </Box>
+    )
+
+    return (
+      <Box flexDirection="column">
+        {heading}
+        {view === 'loading' ? <Text dimColor>Reading GitHub…</Text> : null}
+        {typeof view === 'object' && 'error' in view ? <Text color="error">{cut(view.error, width)}</Text> : null}
+        {fields}
+        {loaded?.kind === 'issue' && loaded.depends !== null ? <Text>{cut(loaded.depends, width)}</Text> : null}
+        {loaded !== null ? gap : null}
+        {loaded !== null ? <Markdown key="detail-body" text={loaded.body || '_No description._'} onLinkPress={noLink} /> : null}
+        {loaded !== null ? gap : null}
+        {loaded !== null ? <Text bold>{`Comments (${loaded.comments.length})`}</Text> : null}
+        {loaded !== null && loaded.comments.length === 0 ? <Text dimColor>No comments.</Text> : null}
+        {loaded !== null ? loaded.comments.map(commentRow) : null}
+        {gap}
+        {back}
+      </Box>
+    )
+  }
 
   if (snap === null) {
     return (
@@ -397,7 +493,7 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
         {heading('Up next', snap.upNext.length, 'success')}
         {nextShown.length === 0 ? <Text dimColor>Nothing unblocked.</Text> : null}
         {nextShown.map(item =>
-          item.kind === 'phase' ? refRow(item.title, '', item.note) : refRow(item.ref, item.title, item.note, itemHref(item)),
+          item.kind === 'phase' ? refRow(item.title, '', item.note) : refRow(item.ref, item.title, item.note, itemHref(item), itemPress('next', item)),
         )}
         {more(hidden)}
       </Box>
