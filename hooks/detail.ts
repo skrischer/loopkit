@@ -17,12 +17,15 @@ export const MAX_COMMENTS = 5
 
 // A Markdown link whose target is not https draws as its text. The inline
 // form `[text](target)` and the autolink `<target>` are both rewritten.
-const INLINE_LINK = /(!?)\[([^\]]*)\]\(\s*<?((?:[^()\s>]|\([^()\s]*\))*)[^)]*\)/g
+const INLINE_LINK = /(!?)\[((?:[^[\]]|\[[^[\]]*\])*)\]\(\s*<?((?:[^()\s>]|\([^()\s]*\))*)[^)]*\)/g
+// A reference definition `[label]: target`; one with a non-https target is dropped.
+const DEFINITION = /^ {0,3}\[[^\]]+\]:[ \t]*<?(\S*?)>?(?:[ \t].*)?$/gm
 const AUTOLINK = /<([A-Za-z][A-Za-z0-9+.-]*:[^>\s]*)>/g
 
 export function safeLinks(text: string): string {
   return text
     .replace(INLINE_LINK, (all, _bang: string, label: string, target: string) => (target.startsWith('https://') ? all : label))
+    .replace(DEFINITION, (all, target: string) => (target.startsWith('https://') ? all : ''))
     .replace(AUTOLINK, (all, target: string) => (target.startsWith('https://') ? all : target))
 }
 

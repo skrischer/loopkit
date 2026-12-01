@@ -834,7 +834,7 @@ describe('the detail view', () => {
     await ui.unmount()
   })
 
-  test('a press shows the issue detail, runs the C8 argv once and opens no pane; Back returns', async ($, on) => {
+  test('a press shows the issue detail, runs the gh view argv once and opens no pane; Back returns', async ($, on) => {
     const { clock, ran, opened } = boot(on, gh)
     seed(on, { snapshot: items, events: [], asks: [], tasks: [] })
     await $.session.start(start)
@@ -856,6 +856,13 @@ describe('the detail view', () => {
     expect(md[0]?.props.text).not.toContain('javascript')
     expect(md[0]?.props.text).toContain('bad [ok](https://example.com)')
     expect(md[1]?.props.text).toBe('looks good')
+    const argvs = ran.length
+    const shownBefore = await drawn(ui)
+    await ui.press({ key: 'detail-body', link: { href: 'https://example.com' } as never })
+    await clock.settle()
+    expect(ran.length).toBe(argvs)
+    expect(opened.length).toBe(before)
+    expect(await drawn(ui)).toBe(shownBefore)
     expect(all).toContain('bob · 2026-12-01')
     expect(opened.length).toBe(before)
     const back = await ui.find({ type: 'Button', text: /Back/ })

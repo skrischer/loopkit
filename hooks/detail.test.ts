@@ -28,6 +28,8 @@ test('a link target that does not start with https:// becomes its text', () => {
   expect(safeLinks('[a](javascript:x) [b](http://h) [c](file:///etc) [d](https://ok.dev/x)')).toBe('a b c [d](https://ok.dev/x)')
   expect(safeLinks('<file:///x> <https://ok.dev>')).toBe('file:///x <https://ok.dev>')
   expect(safeLinks('![i](data:x)')).toBe('i')
+  expect(safeLinks('[a [b] c](file:///etc/passwd)')).toBe('a [b] c')
+  expect(safeLinks('[x][r]\n\n[r]: file:///etc/passwd\n[s]: https://ok.dev')).toBe('[x][r]\n\n\n[s]: https://ok.dev')
 })
 
 test('a number that is not a positive safe integer runs no command', async ($, on) => {
