@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { derive, withIssueCounts } from './github'
+import { derive, pageUrl, repoUrl, withIssueCounts } from './github'
 import type { DeriveInput, RawIssue, RawMilestone } from './github'
 
 const issue = (n: number, over: Partial<RawIssue> = {}): RawIssue => ({
@@ -85,7 +85,7 @@ test('milestone QA gate, never for a living-spec milestone', async () => {
     }),
   )
 
-  expect(d.gates).toEqual([{ kind: 'qa', ref: 'milestone #8', title: 'delta', note: 'milestone QA' }])
+  expect(d.gates).toEqual([{ kind: 'qa', ref: 'milestone #8', title: 'delta', note: 'milestone QA', number: 8 }])
   expect(d.milestones.map(m => [m.number, m.living])).toEqual([
     [8, false],
     [9, true],
@@ -235,7 +235,7 @@ test('control characters are stripped from titles, bodies and branches', async (
     }),
   )
 
-  expect(d.upNext[0]).toEqual({ kind: 'frontier', ref: '#1', title: 'a[31mbc', note: 'ms' })
+  expect(d.upNext[0]).toEqual({ kind: 'frontier', ref: '#1', title: 'a[31mbc', note: 'ms', number: 1 })
   expect(d.upNext.map(i => i.ref)).toEqual(['#1'])
   expect(d.gates[0].title).toBe('docs(spec): x[0m')
   expect(d.gates[0].note).toBe('spec acceptance · docs/xy')
@@ -243,3 +243,57 @@ test('control characters are stripped from titles, bodies and branches', async (
 
 // refresh() is not tested here: the host refuses $.state calls a module graph
 // does not reach, and register.tsx wires hooks/github.ts only in issue D.
+
+test('repoUrl takes an https repository URL only', () => {
+  expect(repoUrl('https://github.com/o/r')).toBe('https://github.com/o/r')
+  expect(repoUrl('https://ghe.example.com:8443/team-a/repo.name_x')).toBe('https://ghe.example.com:8443/team-a/repo.name_x')
+  for (const bad of [
+    'http://github.com/o/r',
+    'javascript:alert(1)',
+    'https://github.com/o/r/issues',
+    'https://github.com/o/r ',
+    'https://github.com/o/r\u001b',
+    'https://github.com/o r/x',
+    'https://github.com/o',
+    'https://github.com//r',
+    'https://github.com/./r',
+    'https://github.com/o/..',
+    undefined,
+    42,
+  ]) expect(repoUrl(bad)).toBeUndefined()
+})
+
+test('pageUrl builds an address from the URL, the page and a positive safe integer', () => {
+  const url = 'https://github.com/o/r'
+  expect(pageUrl(url, 'issues', 12)).toBe('https://github.com/o/r/issues/12')
+  expect(pageUrl(url, 'pull', 12)).toBe('https://github.com/o/r/pull/12')
+  expect(pageUrl(url, 'milestone', 12)).toBe('https://github.com/o/r/milestone/12')
+  for (const n of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN, undefined]) expect(pageUrl(url, 'issues', n)).toBeUndefined()
+  expect(pageUrl('http://github.com/o/r', 'issues', 12)).toBeUndefined()
+  expect(pageUrl(undefined, 'issues', 12)).toBeUndefined()
+})
+
+test('derived items carry their numbers; a phase carries none', () => {
+  const d = derive(
+    input({
+      issues: [
+        issue(1),
+        issue(2, { labels: [{ name: 'blocked:human' }] }),
+        issue(3, { labels: [{ name: 'needs:planning' }] }),
+      ],
+      prs: [{ number: 5, title: 'docs(spec): x', headRefName: 'docs/x', isDraft: false }],
+      milestones: [{ number: 8, title: 'done', open_issues: 0, closed_issues: 2 }],
+      roadmap: '| Feature | Spec | Milestone |\n|---|---|---|\n| **later** — x | — | — |',
+    }),
+  )
+  expect(d.gates.map(g => [g.kind, g.number])).toEqual([
+    ['qa', 8],
+    ['spec', 5],
+    ['escalated', 3],
+    ['parked', 2],
+  ])
+  expect(d.upNext.map(i => [i.kind, i.number])).toEqual([
+    ['frontier', 1],
+    ['phase', undefined],
+  ])
+})

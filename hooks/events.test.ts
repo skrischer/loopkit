@@ -70,13 +70,13 @@ describe('closedEvents', () => {
   test('missing issues become events, titled from the previous snapshot', () => {
     const prev = snap([3, 4, 5], { 3: 'Three', 4: 'Four' })
     expect(closedEvents(prev, snap([5]))).toEqual([
-      { kind: 'issue-closed', text: '#3 Three closed' },
-      { kind: 'issue-closed', text: '#4 Four closed' },
+      { kind: 'issue-closed', text: '#3 Three closed', number: 3 },
+      { kind: 'issue-closed', text: '#4 Four closed', number: 4 },
     ])
   })
 
   test('an issue without a title shows the bare number', () => {
-    expect(closedEvents(snap([9]), snap([]))).toEqual([{ kind: 'issue-closed', text: '#9 closed' }])
+    expect(closedEvents(snap([9]), snap([]))).toEqual([{ kind: 'issue-closed', text: '#9 closed', number: 9 }])
   })
 
   test('no previous snapshot (the first read), or no change, gives no events', () => {
@@ -146,6 +146,7 @@ describe('the merge failure', () => {
     expect(mergeFailedEvent('gh pr merge 5', { 5: 'Add x' }, 'Exit code 1\nboom')).toEqual({
       kind: 'merge-failed',
       text: 'PR #5 Add x merge failed: boom',
+      number: 5,
     })
     expect(mergeFailedEvent('gh pr merge 5', undefined, 'Exit code 1')?.text).toBe('PR #5 merge failed')
     expect(mergeFailedEvent('ls', {}, 'x')).toBeNull()
@@ -333,5 +334,20 @@ describe('the closed-issue diff', () => {
     rows.pop()
     const closed = await publishes(status, clock, () => $.command.run({ command: 'loopkit-status', args: '', origin: { kind: 'composer' } }))
     expect(closed).toBe(same + 1)
+  })
+})
+
+describe('event numbers', () => {
+  test('a merge in another repository stores no number', () => {
+    expect(mergeFailedEvent('gh pr merge 5 -R other/repo', {}, 'x')?.number).toBeUndefined()
+    expect(mergeFailedEvent('gh pr merge 5 --repo=other/repo', {}, 'x')?.number).toBeUndefined()
+    expect(mergeFailedEvent('gh pr merge 5 --squash', {}, 'x')?.number).toBe(5)
+  })
+
+  test('pushEvent keeps the number, and a repeat keeps it too', () => {
+    const one = pushEvent([], { kind: 'issue-closed', text: '#3 closed', number: 3 }, 1)
+    expect(one[0]?.number).toBe(3)
+    expect(pushEvent(one, { kind: 'issue-closed', text: '#3 closed', number: 3 }, 2)[0]).toMatchObject({ number: 3, count: 2 })
+    expect(pushEvent([], { kind: 'denied', text: 'x' }, 1)[0]).not.toHaveProperty('number')
   })
 })

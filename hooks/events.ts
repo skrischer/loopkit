@@ -14,11 +14,13 @@ const snapshot = atom({ plugin: 'loopkit', key: 'snapshot' } as const, null as S
 const MAX_HELD = 50
 const MAX_TEXT = 200
 const MERGE = /\bgh\s+pr\s+merge\s+(\d+)/
+// A command that names another repository: its number is not this repo's.
+const OTHER_REPO = /(?:^|\s)(?:-R|--repo)(?:[\s=]|$)/
 const EXIT_LINE = /^Exit code \d+$/
 // Control characters: C0 and C1 (with DEL).
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g
 
-export type NewEvent = { kind: string; text: string }
+export type NewEvent = { kind: string; text: string; number?: number }
 
 // Event text from tools, reasons or GitHub is displayed only: strip control
 // characters and cut it before it is stored.
@@ -38,7 +40,10 @@ export function pushEvent(held: readonly FeedEvent[], event: NewEvent, at: numbe
     return [bumped, ...held.filter(row => row !== known)].slice(0, MAX_HELD)
   }
 
-  return [{ kind: event.kind, text: event.text, at, count: 1 }, ...held].slice(0, MAX_HELD)
+  const row: FeedEvent = { kind: event.kind, text: event.text, at, count: 1 }
+  if (event.number !== undefined) row.number = event.number
+
+  return [row, ...held].slice(0, MAX_HELD)
 }
 
 // One text per kind, pure. Only the subject (issue, PR) is titled.
@@ -83,7 +88,11 @@ export function mergeDetail(text: string | undefined): string | undefined {
 export function mergeFailedEvent(command: string, titles: Snapshot['titles'] | undefined, text: string | undefined): NewEvent | null {
   const n = mergeTarget(command)
 
-  return n === undefined ? null : { kind: 'merge-failed', text: mergeFailedText(n, titles?.[n], mergeDetail(text)) }
+  if (n === undefined) return null
+  const event: NewEvent = { kind: 'merge-failed', text: mergeFailedText(n, titles?.[n], mergeDetail(text)) }
+  if (!OTHER_REPO.test(command)) event.number = n
+
+  return event
 }
 
 // The description of a stopped task: the held task with that id (or spawn
@@ -102,14 +111,14 @@ export function closedEvents(prev: Snapshot | null, next: Snapshot): NewEvent[] 
 
   return (prev.open ?? [])
     .filter(n => !still.has(n))
-    .map(n => ({ kind: 'issue-closed', text: issueClosedText(n, prev.titles?.[n]) }))
+    .map(n => ({ kind: 'issue-closed', text: issueClosedText(n, prev.titles?.[n]), number: n }))
 }
 
 // Every event goes through here, whichever module saw it.
 export async function recordEvent($: EngineInterface, event: NewEvent): Promise<void> {
   const at = await $.clock.now()
   const text = cleanText(event.text)
-  await update($, events, held => pushEvent(held ?? [], { kind: event.kind, text }, at))
+  await update($, events, held => pushEvent(held ?? [], { kind: event.kind, text, number: event.number }, at))
   await publishStatus($)
 }
 

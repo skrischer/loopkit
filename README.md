@@ -86,6 +86,11 @@ the usage windows are not drawn: Claude Code's own status line shows them.
 The status line carries a one-line summary: `loopkit: <n> need you · #<m>
 <closed>/<total> · <n> running` (Claude Code adds the `loopkit: ` lead).
 
+Every issue, PR and milestone number in the pane is a link to its GitHub page:
+ctrl+click opens it. A terminal without hyperlink support shows the address
+after the number instead, which cuts the rest of the row at the pane's edge.
+The status line stays text.
+
 `/loopkit-status` opens the pane and refreshes it from GitHub, even mid-turn.
 Otherwise it refreshes every two minutes, after a turn (at most once every 15
 seconds) and after a `gh pr merge`.
@@ -96,9 +101,9 @@ columns, and keeps it waiting below that; once you have opened it, it stays from
 
 The pane is read-only: it reads GitHub through `gh` read commands and the
 session through its hooks, writes nothing to GitHub or disk, and offers only
-open and refresh. It is active only in a loopkit project (a working directory
+open and refresh, plus the links the terminal opens. It is active only in a loopkit project (a working directory
 whose `docs/workflow.md` has `# Workflow contract` as its first heading) and stays silent
-elsewhere. Verified on Claude Code 2.1.312; mods are on by default from 2.1.287.
+elsewhere. Verified on Claude Code 2.1.333; mods are on by default from 2.1.287.
 
 ## Requirements
 

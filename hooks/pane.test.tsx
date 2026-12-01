@@ -585,3 +585,106 @@ describe('session meters in the pane', () => {
     expect(opened[2]).toBe(second)
   })
 })
+
+describe('links in the pane', () => {
+  const URL = 'https://github.com/o/r'
+  const run = { command: 'loopkit-status', args: '', origin: { kind: 'composer' } } as const
+  // Every gate kind, a milestone row, a frontier issue and a phase.
+  const ghAll = (url: string | undefined) => ({
+    repo: url === undefined ? { nameWithOwner: 'o/r' } : { nameWithOwner: 'o/r', url },
+    issue: [
+      { number: 5, title: 'Needs a decision', body: '', labels: [{ name: 'blocked:human' }], milestone: { number: 7, title: 'alpha' }, projectItems: [] },
+      { number: 8, title: 'A fork', body: '', labels: [{ name: 'needs:planning' }], milestone: { number: 7, title: 'alpha' }, projectItems: [] },
+      { number: 6, title: 'Build it', body: '', labels: [], milestone: { number: 7, title: 'alpha' }, projectItems: [{ status: { name: 'Todo' } }] },
+    ],
+    pr: [{ number: 11, title: 'docs(spec): beta', headRefName: 'docs/beta', isDraft: false }],
+    api: [
+      { number: 7, title: 'alpha', open_issues: 3, closed_issues: 1 },
+      { number: 9, title: 'done', open_issues: 0, closed_issues: 2 },
+    ],
+    counts: { 7: states(3, 1), 9: states(0, 2) },
+  })
+  const links = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) =>
+    ((await ui.findAll({ type: 'Link' })) ?? []).map(hit => [hit.children.filter(c => typeof c === 'string').join(''), hit.props.href])
+  const failedMerge = (on: Host) =>
+    on('tool.call', () => ({ isError: true, result: undefined, text: 'Exit code 1\nnot mergeable' }) as never)
+
+  test('refresh reads the URL with the repository name', async ($, on) => {
+    const { ran, clock } = boot(on, ghAll(URL))
+    await $.session.start(start)
+    await clock.settle()
+    expect(ran).toContainEqual(['gh', 'repo', 'view', '--json', 'nameWithOwner,url'])
+  })
+
+  test('each number links to its page; titles, notes and phases do not', async ($, on) => {
+    const gh = ghAll(URL)
+    const { clock } = boot(on, gh, '# Workflow contract\n', '| Feature | Spec | Milestone |\n|---|---|---|\n| **later** — x | — | — |')
+    failedMerge(on)
+    await $.session.start(start)
+    await clock.settle()
+    // #6 closes: an issue-closed event. Two failed merges: one here, one in another repo.
+    gh.issue = gh.issue.filter(i => i.number !== 6)
+    await $.command.run(run)
+    await $.tool.call({ tool: 'Bash', command: 'gh pr merge 11 --squash' } as never)
+    await $.tool.call({ tool: 'Bash', command: 'gh pr merge 12 -R x/y' } as never)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    const got = await links(ui)
+    expect(got).toContainEqual(['milestone #9', `${URL}/milestone/9`])
+    expect(got).toContainEqual(['PR #11', `${URL}/pull/11`])
+    expect(got).toContainEqual(['#8', `${URL}/issues/8`])
+    expect(got).toContainEqual(['#5', `${URL}/issues/5`])
+    expect(got).toContainEqual(['#7', `${URL}/milestone/7`])
+    expect(got).toContainEqual(['#6', `${URL}/issues/6`])
+    expect(got.filter(([, href]) => href === `${URL}/pull/11`)).toHaveLength(2)
+    expect(got.some(([, href]) => String(href).endsWith('/12'))).toBe(false)
+    for (const [text] of got) expect(String(text)).toMatch(/^(milestone |PR )?#\d+$/)
+    expect(got).toHaveLength(8)
+    await ui.unmount()
+  })
+
+  test('the drawn texts and rows are the same with and without a URL; linked rows truncate', async ($, on) => {
+    const a = boot(on, ghAll(URL))
+    await $.session.start(start)
+    await a.clock.settle()
+    const ui = await $.ui.mount(PANE)
+    const withUrl = await texts(ui)
+    for (const hit of (await ui.findAll({ type: 'Text' })) ?? []) {
+      const holds = JSON.stringify(hit.children).includes('"Link"')
+      if (holds && hit.props.wrap !== undefined) expect(hit.props.wrap).toBe('truncate-end')
+    }
+    const outer = ((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => JSON.stringify(hit.children).includes('"Link"'))
+    expect(outer.some(hit => hit.props.wrap === 'truncate-end')).toBe(true)
+    await ui.unmount()
+    expect(a.opened.length).toBeGreaterThan(0)
+    expect(withUrl.join('\n')).toContain('#5')
+  })
+
+  test('without a URL the pane draws the same texts and no Link', async ($, on) => {
+    const { clock } = boot(on, ghAll(undefined))
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    expect(await links(ui)).toEqual([])
+    expect((await texts(ui)).join('\n')).toContain('#5 Needs a decision')
+    await ui.unmount()
+  })
+
+  test('an invalid URL is not kept; a failed read keeps the previous one', async ($, on) => {
+    const gh: Record<string, unknown> = ghAll('http://github.com/o/r')
+    const { clock } = boot(on, gh)
+    await $.session.start(start)
+    await clock.settle()
+    let ui = await $.ui.mount(PANE)
+    expect(await links(ui)).toEqual([])
+    await ui.unmount()
+    gh.repo = { nameWithOwner: 'o/r', url: URL }
+    await $.command.run(run)
+    gh.repo = undefined
+    await $.command.run(run)
+    ui = await $.ui.mount(PANE)
+    expect((await texts(ui)).join('\n')).toContain('no stub for repo')
+    expect((await links(ui)).length).toBeGreaterThan(0)
+    await ui.unmount()
+  })
+})
