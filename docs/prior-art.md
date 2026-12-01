@@ -1484,6 +1484,22 @@ human — one deterministic marker (feature: ask-marker)" above.
   opens it, so the pane still acts on nothing. AVOID — hand-written escape
   sequences; a press handler that acts on the click.
 
+### In-terminal detail views (list → detail) — mods and TUIs
+
+- Path: https://www.aitmpl.com/component/mods/integrations/linear-tickets;
+  https://capitalandcompute.net/md/claude-code-dashboard-mods.md;
+  https://github.com/nyanyaon/github-issue-herdr-plugin;
+  https://dlvhdr.github.io/gh-dash/getting-started/keybindings
+- License: unverified (read from their listings and docs, not their code)
+- Verdict: reference-only — a Linear-tickets mod opens a ticket's detail from
+  its row; a repo-dashboard mod opens a detail pane from a row or a typed
+  number; a herdr GitHub-issues pane shows body and comments on Enter with
+  scrolling; gh-dash pairs a list with a preview pane and keeps the browser as
+  the fallback.
+- Date: 2026-12-01
+- Notes: ADOPT — the detail inside the tool, the browser as fallback. AVOID —
+  acting from the detail (comment, close): the pane stays read-only.
+
 ## Session health meters — context, usage limits, heartbeat, event feed (feature: session-meters)
 
 Beyond what waits and what runs, a long orchestrator run fails in ways the

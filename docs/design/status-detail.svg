@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 760" width="1440" height="760" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif">
-  <!-- loopkit status pane: the detail dialog a row press opens. Sample data. -->
+  <!-- loopkit status pane: the detail view a row press opens. Sample data. -->
   <rect x="0" y="0" width="1440" height="760" fill="#181825"/>
-  <text x="48" y="54" font-size="28" font-weight="700" fill="#cdd6f4">loopkit status pane — detail dialog</text>
-  <text x="48" y="84" font-size="15" fill="#a6adc8">A press on a row (click, or Enter on the focus ring) opens the loopkit-detail pane as a dialog; Esc closes it. Ctrl+click on the number still opens GitHub.</text>
+  <text x="48" y="54" font-size="28" font-weight="700" fill="#cdd6f4">loopkit status pane — detail view</text>
+  <text x="48" y="84" font-size="15" fill="#a6adc8">The same pane, before and after a press on a row (click, or Tab and Enter): the list gives way to the item's detail; Back (b) returns. Ctrl+click on the number opens GitHub.</text>
 
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
     <!-- LEFT: the status pane, a row pressed -->
@@ -17,7 +17,7 @@
     <text x="76" y="316" fill="#6c7086">1 in flight · 0 blocked</text>
     <text x="60" y="356" fill="#a6e3a1" font-weight="700">Up next (2)</text>
     <rect x="56" y="363" width="520" height="22" fill="#313244"/>
-    <text x="60" y="379" fill="#cdd6f4"><tspan font-weight="700" text-decoration="underline">#368</tspan> Detail dialog for issues and PRs</text>
+    <text x="60" y="379" fill="#cdd6f4"><tspan font-weight="700" text-decoration="underline">#368</tspan> Detail view for issues and PRs</text>
     <text x="76" y="397" fill="#6c7086">status-links</text>
     <text x="60" y="421" fill="#cdd6f4"><tspan font-weight="700" text-decoration="underline">#369</tspan> Milestone detail and drill-down</text>
     <text x="76" y="439" fill="#6c7086">status-links</text>
@@ -28,9 +28,9 @@
     <line x1="600" y1="374" x2="660" y2="374" stroke="#89b4fa" stroke-width="2"/>
     <polygon points="660,368 672,374 660,380" fill="#89b4fa"/>
 
-    <!-- RIGHT: the detail dialog -->
+    <!-- RIGHT: the same pane after the press: the detail view -->
     <rect x="680" y="110" width="720" height="600" rx="10" fill="#11111b" stroke="#89b4fa" stroke-width="2"/>
-    <text x="700" y="140" fill="#89b4fa" font-weight="700">#368 Detail dialog for issues and PRs</text>
+    <text x="700" y="140" fill="#89b4fa" font-weight="700">#368 Detail view for issues and PRs</text>
     <text x="700" y="162" fill="#6c7086">issue · open · status-links · Todo · labels: none</text>
     <text x="700" y="182" fill="#6c7086">Depends on: #367</text>
     <line x1="700" y1="196" x2="1380" y2="196" stroke="#313244"/>
@@ -45,6 +45,6 @@
     <text x="716" y="396" fill="#cdd6f4">Started in feat/status-details.</text>
     <text x="700" y="420" fill="#a6adc8">skrischer · 2026-12-01 10:41</text>
     <text x="716" y="440" fill="#cdd6f4">PR #371 open.</text>
-    <text x="700" y="680" fill="#6c7086">Esc close · ctrl+click #368 opens GitHub</text>
+    <text x="700" y="680" fill="#6c7086">[ Back ] (b) · ctrl+click #368 opens GitHub</text>
   </g>
 </svg>

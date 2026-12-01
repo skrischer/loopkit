@@ -4,10 +4,9 @@
 
 Every issue, PR and milestone number the status pane shows becomes a link to
 its GitHub page, so the human opens the details with the terminal's link
-gesture (ctrl+click) instead of looking the number up. A press on such a row
-(a click, or Enter on the pane's focus ring) shows the issue's, PR's or
-milestone's details in a dialog inside the terminal, so the human need not
-leave it. This spec carries no lifecycle state — acceptance is the spec merged
+gesture (ctrl+click) instead of looking the number up. A press on an issue, PR or
+milestone row (a click, or Enter on the pane's focus ring) turns the pane into
+that item's detail view, so the human need not leave the terminal. This spec carries no lifecycle state — acceptance is the spec merged
 on the default branch with a milestone and issues, and all progress (in
 progress, done, blocked) lives in the GitHub issues and milestone. A completed
 spec is moved to `docs/specs/archive/`.
@@ -25,16 +24,16 @@ spec is moved to `docs/specs/archive/`.
   - Up next: `#<n>` opens the issue.
 - [ ] O2. The constitution's "Read-only status mod" principle and the README's
   Status pane section state the links.
-- [ ] O3. A press on a numbered issue or PR row (each row of O1 but a
-  milestone's) opens the `loopkit-detail` dialog: for an issue its title,
-  state, milestone, board status, labels, `Depends on` line, body and last
-  comments; for a PR its title, state, branch, draft flag, body and last
-  comments. Esc closes it.
+- [ ] O3. A press on an issue or PR row of Needs you or Up next turns the
+  status pane into that item's detail view: for an issue its title, state,
+  milestone, board status, labels, `Depends on` line, body and last comments;
+  for a PR its title, state, branch, draft flag, body and last comments. A
+  `Back` button returns to the list. The constitution and the architecture
+  state the detail view.
 - [ ] O4. A press on a milestone row (`milestone #<n>` in Needs you, `#<n>` in
-  Milestones) opens the dialog with the milestone's title, description and its
-  issues (number, state, title); a press on one of those opens that issue's
-  detail, and a `Back` button returns to the milestone. The constitution and
-  the README state the detail dialog.
+  Milestones) shows the milestone's title, description and its issues
+  (number, state, title); a press on one of those shows that issue's detail,
+  and `Back` steps back one view at a time. The README states the detail view.
 
 ## Scope
 
@@ -61,18 +60,25 @@ spec is moved to `docs/specs/archive/`.
   - "Verified on Claude Code 2.1.312" names the version the QA gate (V8) runs
     on.
 - The constitution changes below.
-- `hooks/pane.tsx`: a numbered row becomes its `Link` plus a `plain` `Button`
-  holding the rest of the row's first line (C6).
-- `hooks/detail.ts` (new): the detail reads (C8), the pure shaping of their
-  JSON into what the dialog draws (C9), and the `ui.render` hook for the
-  `loopkit-detail` pane; `hooks/register.tsx` registers it.
+- `hooks/pane.tsx`: an issue or PR row of Needs you and Up next (issue 2),
+  then a milestone row (issue 3), becomes its `Link` plus a `plain` `Button`
+  (C6); the pane draws the detail view in place of the list while one is open
+  (C7).
+- `hooks/github.ts`: export its `gh` helper for the detail reads (C8) and
+  update its two comments that say only a milestone number reaches a command.
+- `hooks/detail.ts` (new): the detail reads (C8) and the pure shaping of
+  their JSON into what the view draws (C9).
 - `types/index.d.ts`: the `detail` session atom (C7).
-- `README.md`, Status pane section, after the links sentence (issue 3): "A
-  click on a numbered row, or Enter on it once the pane has the focus, shows
-  its details in a dialog: an issue's or PR's body and last comments, a
-  milestone's issues. Esc closes it."
+- `README.md`, Status pane section (issue 3): after the links sentence, "A
+  press on an issue, PR or milestone row (a click in the fullscreen layout, or
+  Tab to it and Enter once the pane has the focus) shows its details in the
+  pane: an issue's or PR's body and last comments, a milestone's issues.
+  `Back` returns."; the read-only paragraph's "plus the links the terminal
+  opens" becomes "plus the links the terminal opens and the detail view".
+- `docs/design.md` (issue 3): the one-UI-surface paragraph names
+  `docs/design/status-detail.svg` beside `status-pane.svg`.
 - Design: `docs/design/status-pane.svg` stays the list's design;
-  `docs/design/status-detail.svg` is the detail dialog's.
+  `docs/design/status-detail.svg` is the detail view's.
 
 ### Out of scope
 
@@ -87,7 +93,9 @@ spec is moved to `docs/specs/archive/`.
   fill: the dialog only reads and shows.
 - Following a link inside a body or comment from the mod: a plain click on it
   does nothing; ctrl+click stays the terminal's own.
-- A detail for an event row, a roadmap phase, an ask or a task.
+- A detail for an event row (it keeps #367's plain `Link`), a roadmap phase,
+  an ask or a task.
+- A second pane or dialog: the detail is drawn inside `loopkit-status`.
 
 ## Constraints
 
@@ -120,35 +128,50 @@ spec is moved to `docs/specs/archive/`.
   - `Snapshot.url`, `Item.number` and `FeedEvent.number` are optional, so the
     snapshot keeps its shape tag `snapshot-2`.
   - A value the previous version stored draws plain until the next read.
-- C6. A numbered row's first line is a `Box` row of two parts: a `Text` with
-  the reference as its `Link` (C3, C4) and a `plain` `Button` whose children
-  are the rest of that line as drawn today (strings and `Text` only), keyed
-  `<kind>-<n>` (`issue-12`, `pull-34`, `milestone-7`). The pane draws the same
-  texts and row count as before. A row without a stored number stays as today,
-  with no `Button`.
-- C7. A press opens the detail with `$.ui.open({ id: "loopkit-detail", title,
-  focus: true, closeOnEscape: true, holdToasts: true })`, the title the
-  reference and title cut to 60 characters. One detail at a time: a new press
-  replaces it. The session atom `detail` holds `{ kind, number, back?, view }`
-  where `view` is `loading`, the shaped detail, or `{ error }`; it is optional
-  state, never `$.store`. The dialog offers no button but `Back` (O4); Esc
-  closes it, so the Verify call allowlist stays unchanged.
-- C8. The detail reads run only on a press, through the module's one `gh`
-  call site, with a validated positive safe integer as the only GitHub-derived
-  argument:
+- C6. A pressable row's first line is a `Box` row (`flexWrap="nowrap"`) of
+  two parts: a `Text` holding the reference's `Link` (C3, C4) and a `plain`
+  `Button` whose children are the rest of that line as drawn today (strings
+  and `Text` only), its text cut to the width the reference leaves, so the row
+  never needs more than the pane's width. The `Button` key is
+  `<section>-<kind>-<n>` (`needs-issue-12`, `next-issue-12`, `needs-pull-34`,
+  `needs-milestone-7`, `milestones-milestone-7`). Pressable rows: issue and PR
+  rows of Needs you and Up next (issue 2), milestone rows of Needs you and
+  Milestones (issue 3). Event rows, phases and a row without a stored number
+  have no `Button`. The list draws the same texts and row count as before.
+- C7. The detail is a view of the `loopkit-status` pane, never a second pane:
+  - The session atom `detail` holds `{ stack }`, each entry
+    `{ kind, number, view }`, `view` being `loading`, the shaped detail or
+    `{ error }`. A press from the list sets a one-entry stack; a press inside a
+    milestone view pushes an entry; `Back` pops one, and an empty stack (or an
+    unset atom, as after a reload or `/clear`) draws the list.
+  - A read's result is written only while the stack's top entry still names
+    the same kind and number, so a late answer never overwrites a newer press.
+  - The view draws a header line (the reference as its `Link`, then the title),
+    the fields of O3 or O4, and a `plain` `Button` `Back` with `hotkey` `b`. In
+    a milestone view each issue row is its `Link` plus a `plain` `Button` keyed
+    `detail-issue-<n>`, as in C6. Its body scrolls with the pane keys.
+  - No `$` call beyond the Verify allowlist: no `$.ui.open`, `$.ui.close` or
+    `$.ui.focus` for the view.
+- C8. The detail reads run only on a press, through the `gh` helper exported
+  from `hooks/github.ts` (the one `$.process.run` the Verify guard allows),
+  with a validated positive safe integer as the only GitHub-derived argument:
   - issue: `gh issue view <n> --json number,title,state,body,labels,milestone,projectItems,comments`;
   - PR: `gh pr view <n> --json number,title,state,body,headRefName,isDraft,comments`;
   - milestone: `gh api repos/{owner}/{repo}/milestones/<n>` and
     `gh issue list --milestone <n> --state all --limit 200 --json number,title,state`.
-  A failed read draws its first error line in the dialog. No timer re-reads a
-  detail; a new press reads it again.
-- C9. Detail text is inert: titles, labels, branch, body and comment text are
-  cleaned of control characters (bodies and comments keep their newlines),
-  a body is cut to 20,000 characters and each comment to 4,000, and only the
-  last 5 comments are shown, oldest first, each under its author and date.
-  Bodies and comments are drawn as `Markdown` with a `key` and an
-  `onLinkPress` that does nothing. No detail text reaches the model, a command
-  argument or an address.
+  A failed read draws its first error line in the view. No timer re-reads a
+  detail; a new press reads again. No string literal in `hooks/` matches the
+  Verify write-token grep.
+- C9. Detail text is inert:
+  - titles, labels, branch, body and comment text are cleaned of control
+    characters (bodies and comments keep their newlines);
+  - a body is cut to 20,000 characters, each comment to 4,000; only the last 5
+    comments show, oldest first, each under its author and date;
+  - a Markdown link whose target does not start with `https://` is rewritten
+    to its text before drawing;
+  - bodies and comments are drawn as `Markdown` with a `key` and an
+    `onLinkPress` that does nothing;
+  - no detail text reaches the model, a command argument or an address.
 
 ## Foundation-doc changes
 
@@ -182,9 +205,9 @@ Target text:
   project it stays silent. (grep-verifiable.)
 ```
 
-### docs/constitution.md — Architecture principles, "Read-only status mod": MODIFIED (the detail dialog)
+### docs/constitution.md — Architecture principles, "Read-only status mod": MODIFIED (the detail view)
 
-Lands: Outcome 4
+Lands: Outcome 3
 
 Written against the pending target text of the change above.
 
@@ -201,9 +224,44 @@ Target text:
 ```text
   offers no action but open and refresh. A number it shows may link to its
   issue, PR or milestone page on GitHub, built from the repository's URL and
-  the number alone; the terminal opens the link, never the mod. A press on a
-  numbered row reads that item with `gh` and shows it in the mod's own dialog;
-  the dialog writes nothing and follows no link in what it shows. Its state is
+  the number alone; the terminal opens the link, never the mod. A press on an
+  issue, PR or milestone row reads that item with `gh` and shows it in the
+  pane; the view writes nothing and follows no link in what it shows. Its state is
+```
+
+### docs/architecture.md — Component map, the `hooks/` + `types/` row: MODIFIED
+
+Lands: Outcome 3
+
+Replaces:
+
+```text
+| `hooks/` + `types/` | The status mod: a TypeScript module Claude Code runs (`hooks/hooks.json`) with its state contract (`types/`); inputs GitHub (`gh`) and session events (turn, tool and agent events, plus the meter events: `session.measure`, compaction, stop failure, permission denial), outputs a pane and a status-line entry |
+```
+
+Target text:
+
+```text
+| `hooks/` + `types/` | The status mod: a TypeScript module Claude Code runs (`hooks/hooks.json`) with its state contract (`types/`); inputs GitHub (`gh`) and session events (turn, tool and agent events, plus the meter events: `session.measure`, compaction, stop failure, permission denial), outputs a pane (the list, or the detail view a press on a row opens) and a status-line entry |
+```
+
+### docs/architecture.md — Key flows, flow 8: MODIFIED
+
+Lands: Outcome 3
+
+Replaces:
+
+```text
+   running and up next -> pane + status line; re-read after a turn, after a
+   merge and every 2 minutes.
+```
+
+Target text:
+
+```text
+   running and up next -> pane + status line; re-read after a turn, after a
+   merge and every 2 minutes. A press on an issue, PR or milestone row reads
+   that item (`gh`) into the pane's detail view; `Back` returns to the list.
 ```
 
 ## Prior art
@@ -212,7 +270,13 @@ Target text:
   — the first-party mod API: the `Link` element this spec reuses. Its AVOID
   ("a pane that acts") is kept: a link opens a page and changes nothing.
 - [State-machine trust boundary — untrusted GitHub text as instruction/shell (feature: trust-boundary)](../prior-art.md#state-machine-trust-boundary--untrusted-github-text-as-instructionshell-feature-trust-boundary)
-  — why no GitHub or session text becomes part of an address (C1).
+  — why no GitHub or session text becomes part of an address (C1), and why
+  detail text stays inert (C9).
+- The status-pane concern's new entry "In-terminal detail views (list → detail)"
+  — the Linear-tickets mod, a repo-dashboard mod, the herdr GitHub-issues pane
+  and gh-dash all open the detail in the tool, with the browser as fallback.
+  The Link entry's AVOID ("a press handler that acts on the click") holds: the
+  press only reads and draws.
 
 ## Human prerequisites
 
@@ -222,10 +286,10 @@ none
 
 | Decision | Rationale | Date |
 |---|---|---|
-| Track: full-spec, one issue | The change amends the constitution's "Read-only status mod" principle ("offers no action but open and refresh"), and a foundation-doc edit belongs to planning; the code fits one PR | 2026-11-30 |
+| Track: full-spec (re-planned to three issues, below) | The change amends the constitution's "Read-only status mod" principle ("offers no action but open and refresh"), and a foundation-doc edit belongs to planning; the code fits one PR | 2026-11-30 |
 | Re-plan: the detail dialog joins this spec and milestone #32 as issues 2 and 3; #367 stays issue 1, unchanged | The human asked on 2026-12-01 to read details without leaving the terminal. The dialog and the links change the same rows in `hooks/pane.tsx` and the same constitution sentence, so one milestone avoids rebuilding the rows twice; three issues meet the phase-size limit | 2026-12-01 |
 | A row is a `Link` plus a `plain` `Button`, not one element | A `Button` holds only strings and `Text`, never a `Link` (2.1.333 `ButtonProps`); so the number keeps ctrl+click to GitHub and the rest of the row takes the press | 2026-12-01 |
-| The detail is a second pane opened as a dialog (`focus`, `closeOnEscape`, `holdToasts`) | The mod API has no floating overlay; a pane so opened takes the keys, Tab and the arrows walk its buttons and Esc closes it. In the fullscreen layout it docks beside the chat, on the main screen it sits above the prompt | 2026-12-01 |
+| The detail is a view inside `loopkit-status`, not a second pane | `$.ui.open`'s `focus` is a request the surface refuses while a pane holds the keys (2.1.333 `PaneOpenArgs`), and a press always comes from the focused status pane: a second pane would open without the keys, Esc would not close it and its buttons would be out of reach. The status pane already holds the focus ring and scrolls; only one pane shows at a time anyway | 2026-12-01 |
 | Click needs the fullscreen layout; elsewhere the keyboard reaches the rows | The terminal reports clicks only in the fullscreen layout; on the main screen (tmux by default) the person focuses the pane and walks to a row with Tab and the arrows, then Enter | 2026-12-01 |
 | Bodies render as `Markdown` with a no-op `onLinkPress` | An issue body is Markdown; the engine's renderer draws it as a reply. A plain click on a link in untrusted text must not act, so the press does nothing; ctrl+click remains the person's own choice | 2026-12-01 |
 | The native `Link` element, never a hand-written escape | `$.ui.resolve(e)` gives `Link` on every surface: an OSC 8 span on the terminal (its text then the address in dim where unsupported), an anchor on desktop (Claude Code 2.1.332 mod types) | 2026-11-30 |
@@ -244,13 +308,14 @@ none
      `types/index.d.ts`, the mod's tests, `README.md`, `docs/constitution.md`;
      Depends on: none. Acceptance: V1, V2, V3, V4, V5, V6, V7.
      (Created as #367.)
-  2. feat(status): a detail dialog for issue and PR rows — O3;
-     `hooks/pane.tsx`, `hooks/detail.ts`, `hooks/register.tsx`,
-     `types/index.d.ts`, the mod's tests; Depends on: #367.
-     Acceptance: V1, V9, V10, V11, V12.
+  2. feat(status): a detail view for issue and PR rows — O3;
+     `hooks/github.ts`, `hooks/pane.tsx`, `hooks/detail.ts`,
+     `types/index.d.ts`, the mod's tests, `docs/constitution.md`,
+     `docs/architecture.md`; design `docs/design/status-detail.svg`;
+     Depends on: #367. Acceptance: V1, V9, V10, V11, V12, V16.
   3. feat(status): milestone detail with drill-down, docs — O4;
      `hooks/detail.ts`, `hooks/pane.tsx`, the mod's tests, `README.md`,
-     `docs/constitution.md`; Depends on: issue 2. Acceptance: V1, V13, V14.
+     `docs/design.md`; Depends on: issue 2. Acceptance: V1, V13, V14.
 - QA gate: V8, V15.
 
 Each issue references this spec path in its body.
@@ -291,7 +356,7 @@ Each issue references this spec path in its body.
   holds a `Link` has `wrap="truncate-end"` (C4)
 - [ ] V6. A pane test seeding a snapshot stored without `url`, and items and
   events without `number`: the pane draws as before, with no `Link` (C2, C5)
-- [ ] V7. The constitution change landed verbatim with the issue PR, and the
+- [ ] V7. The first constitution change landed verbatim with the issue PR, and the
   README carries the In-scope sentences and version line (O2)
 - [ ] V8. The QA gate. Load the merged mod: start a session with
   `claude --plugin-dir <loopkit checkout>`, or update the plugin after a
@@ -305,34 +370,38 @@ Each issue references this spec path in its body.
   rows keep their count, and the address after a number cuts the rest of its
   row (O1, C4)
 
-- [ ] V9. A pane test: each numbered row of O1 is a `Box` row of a `Text`
-  holding the reference's `Link` and a `plain` `Button` keyed `<kind>-<n>`;
-  the drawn texts and `paneRows` are unchanged; a row without a number holds
-  no `Button` (C6)
-- [ ] V10. A test pressing an issue row and a PR row: `$.ui.open` is called
-  with id `loopkit-detail`, `focus`, `closeOnEscape` and `holdToasts`; exactly
-  the C8 argv runs once per press; the dialog draws the O3 fields; a second
-  press replaces the first; no timer re-reads it (O3, C7, C8)
-- [ ] V11. A test of the shaping in `hooks/detail.ts`: control characters
-  are stripped (newlines kept in bodies and comments), a body is cut at 20,000
-  and a comment at 4,000 characters, only the last 5 comments show, oldest
-  first; a body is a `Markdown` with a `key` whose link press calls nothing
-  (C9)
-- [ ] V12. A test of a failed detail read: the dialog draws the first error
-  line, and a number that is not a positive safe integer runs no command
-  (C7, C8)
-- [ ] V13. A test pressing a milestone row: the two C8 milestone reads run,
-  the dialog draws title, description and its issues; pressing an issue there
-  opens its detail with a `Back` button that returns to the milestone (O4, C7,
+- [ ] V9. A pane test: each issue and PR row of Needs you and Up next is a
+  `Box` row of a `Text` holding the reference's `Link` and a `plain` `Button`
+  keyed `<section>-<kind>-<n>`, its text cut to the width left; event rows,
+  phases and rows without a number hold no `Button`; the drawn texts and
+  `paneRows` are unchanged (C6)
+- [ ] V10. A test pressing an issue row and a PR row: the pane draws the
+  detail view with the O3 fields and a `Back` button, exactly the C8 argv runs
+  once per press, no `$.ui.open` runs, `Back` returns to the list, an unset
+  `detail` draws the list, and a late answer for an earlier press does not
+  overwrite the current view (O3, C7, C8)
+- [ ] V11. A test of the shaping in `hooks/detail.ts`: control characters are
+  stripped (newlines kept in bodies and comments), a body is cut at 20,000 and
+  a comment at 4,000 characters, only the last 5 comments show, oldest first,
+  a link target not starting with `https://` becomes its text, and a body is a
+  `Markdown` with a `key` whose link press calls nothing (C9)
+- [ ] V12. A test of a failed read: the view draws the first error line, and a
+  number that is not a positive safe integer runs no command (C7, C8)
+- [ ] V13. A test pressing a milestone row in Needs you and in Milestones: the
+  two C8 milestone reads run, the view draws title, description and its issue
+  rows (`Link` plus `Button` keyed `detail-issue-<n>`); pressing one shows its
+  detail, and `Back` returns to the milestone, then to the list (O4, C6, C7,
   C8)
-- [ ] V14. The second constitution change landed verbatim with issue 3's PR,
-  and the README carries the dialog sentence (O4)
-- [ ] V15. The QA gate, in the fullscreen layout: a click on an Up next row
-  opens its issue's detail, the body reads as Markdown and scrolls with the
-  pane keys, Esc closes it; a click on a Milestones row lists its issues and
-  one of them opens with `Back`. On the main screen (for example in tmux):
-  focus the pane, walk to a row with Tab or the arrows, Enter opens the detail
-  (O3, O4)
+- [ ] V14. The README carries the detail sentence and the reworded read-only
+  paragraph, and `docs/design.md` names `status-detail.svg` (O4)
+- [ ] V15. The QA gate. In the fullscreen layout: a click on an Up next row
+  shows its issue's detail, the body reads as Markdown and scrolls with the
+  pane keys, `Back` returns; a click on a Milestones row lists its issues and
+  one of them opens, `Back` twice returns to the list. On the main screen (for
+  example in tmux): focus the pane, Tab to a row, Enter shows the detail, `b`
+  returns (O3, O4)
+- [ ] V16. The second constitution change and both architecture changes landed
+  verbatim with issue 2's PR (O3)
 
 ## Risks and mitigations
 
@@ -340,7 +409,8 @@ Each issue references this spec path in its body.
 |---|---|
 | The terminal (or tmux) has no OSC 8 support, or Claude Code judges so | The engine draws the address after the number, dim, and the rest of the row is cut at the pane's edge: the number and the address stay readable, the row count holds (C4). The human accepted this at the gate over a row-wide link. V8 checks it |
 | A forged repository URL turns a link into a lure | The address takes only a URL that passes C2's pattern, plus a stored integer; any other value draws the row plain |
-| An untrusted body draws misleading content (a fake link, a huge text) | C9: control characters stripped, length cut, link presses do nothing; the text reaches neither the model nor a command |
+| An untrusted body draws misleading content (a fake link, a `file:` link, a huge text) | C9: control characters stripped, length cut, non-`https` link targets drawn as text, link presses do nothing; the text reaches neither the model nor a command |
+| On a terminal without OSC 8 the fallback address widens the reference's `Text` | The `Text` truncates (C4) and the `Box` does not wrap (C6); the `Button` may be pushed past the edge on that terminal, accepted with #367's trade-off |
 | A milestone with many issues makes a long dialog | The list reads at most 200 issues; the pane scrolls with its keys |
 | An engine whose `$.ui.resolve` has no `Link` | The README names the version the QA gate verified, as it does for the mod today |
 
