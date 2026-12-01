@@ -341,7 +341,11 @@ describe('event numbers', () => {
   test('a merge in another repository stores no number', () => {
     expect(mergeFailedEvent('gh pr merge 5 -R other/repo', {}, 'x')?.number).toBeUndefined()
     expect(mergeFailedEvent('gh pr merge 5 --repo=other/repo', {}, 'x')?.number).toBeUndefined()
-    expect(mergeFailedEvent('gh pr merge 5 --squash', {}, 'x')?.number).toBe(5)
+    expect(mergeFailedEvent('gh pr merge 5 -Rother/repo', {}, 'x')?.number).toBeUndefined()
+    expect(mergeFailedEvent('gh pr merge 5 -sR other/repo', {}, 'x')?.number).toBeUndefined()
+    expect(mergeFailedEvent('GH_REPO=x/y gh pr merge 5', {}, 'x')?.number).toBeUndefined()
+    expect(mergeFailedEvent('gh pr merge 5 --squash --delete-branch', {}, 'x')?.number).toBe(5)
+    expect(mergeFailedEvent('gh pr merge 5 --rebase', {}, 'x')?.number).toBe(5)
   })
 
   test('pushEvent keeps the number, and a repeat keeps it too', () => {

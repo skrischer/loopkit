@@ -616,57 +616,126 @@ describe('links in the pane', () => {
     expect(ran).toContainEqual(['gh', 'repo', 'view', '--json', 'nameWithOwner,url'])
   })
 
-  test('each number links to its page; titles, notes and phases do not', async ($, on) => {
-    const gh = ghAll(URL)
-    const { clock } = boot(on, gh, '# Workflow contract\n', '| Feature | Spec | Milestone |\n|---|---|---|\n| **later** — x | — | — |')
-    failedMerge(on)
+  // Seeded state: what the mod reads back, whatever a refresh wrote.
+  const URLS = { url: URL }
+  const full = (over: Partial<Snapshot> = {}): Snapshot =>
+    snap({
+      ...URLS,
+      gates: [
+        { kind: 'qa', ref: 'milestone #9', title: 'done', note: 'milestone QA', number: 9 },
+        { kind: 'spec', ref: 'PR #11', title: 'docs(spec): beta', note: 'spec acceptance · docs/beta', number: 11 },
+        { kind: 'escalated', ref: '#8', title: 'A fork', note: 'needs:planning', number: 8 },
+        { kind: 'parked', ref: '#5', title: 'Needs a decision', note: 'blocked:human · alpha', number: 5 },
+      ],
+      milestones: [row(7)],
+      upNext: [
+        { kind: 'frontier', ref: '#6', title: 'Build it', note: 'alpha', number: 6 },
+        { kind: 'phase', ref: 'later', title: 'later', note: 'roadmap · /loopkit:plan' },
+      ],
+      ...over,
+    })
+  const FEED = [
+    { kind: 'issue-closed', text: '#3 Three closed', at: 0, count: 1, number: 3 },
+    { kind: 'merge-failed', text: 'PR #12 Twelve merge failed', at: 0, count: 1, number: 12 },
+    { kind: 'merge-failed', text: 'PR #13 elsewhere merge failed', at: 0, count: 1 },
+    { kind: 'denied', text: 'denied Bash: #4 no', at: 0, count: 1 },
+    // Cut through its reference at the pane's narrowest width.
+    { kind: 'merge-failed', text: 'PR #9007199254740991 merge failed', at: 0, count: 12, number: 9007199254740991 },
+  ]
+  const ASKS = [{ text: 'Needs you: check #2', firstSeen: 0, lastSeen: 0, count: 1, callsAt: 0 }]
+  const TASKS = [{ id: 't', kind: 'subagent', description: 'Implement #6', firstSeen: 0 }]
+  function seed(on: Host, values: Record<string, unknown>): void {
+    on('state.get', (_$, e, next) => {
+      const key = (e as { key?: string }).key ?? ''
+      if (!(key in values)) return next(e)
+      const value = key === 'snapshot' ? { shape: 'snapshot-2', value: values[key] } : values[key]
+
+      return { value: { value, version: 1 } } as never
+    })
+  }
+  const narrow = { ...PANE, props: { ...PANE.props, bodyColumns: 30 } }
+
+  test('each number links to its page; titles, notes, phases, asks, tasks and other events do not', async ($, on) => {
+    const { clock } = boot(on, ghOk)
+    seed(on, { snapshot: full(), events: FEED, asks: ASKS, tasks: TASKS })
     await $.session.start(start)
     await clock.settle()
-    // #6 closes: an issue-closed event. Two failed merges: one here, one in another repo.
-    gh.issue = gh.issue.filter(i => i.number !== 6)
-    await $.command.run(run)
-    await $.tool.call({ tool: 'Bash', command: 'gh pr merge 11 --squash' } as never)
-    await $.tool.call({ tool: 'Bash', command: 'gh pr merge 12 -R x/y' } as never)
-    await clock.settle()
-    const ui = await $.ui.mount(PANE)
+    const ui = await $.ui.mount(narrow)
     const got = await links(ui)
-    expect(got).toContainEqual(['milestone #9', `${URL}/milestone/9`])
-    expect(got).toContainEqual(['PR #11', `${URL}/pull/11`])
-    expect(got).toContainEqual(['#8', `${URL}/issues/8`])
-    expect(got).toContainEqual(['#5', `${URL}/issues/5`])
-    expect(got).toContainEqual(['#7', `${URL}/milestone/7`])
-    expect(got).toContainEqual(['#6', `${URL}/issues/6`])
-    expect(got.filter(([, href]) => href === `${URL}/pull/11`)).toHaveLength(2)
-    expect(got.some(([, href]) => String(href).endsWith('/12'))).toBe(false)
-    for (const [text] of got) expect(String(text)).toMatch(/^(milestone |PR )?#\d+$/)
-    expect(got).toHaveLength(8)
+    expect(got).toEqual([
+      ['milestone #9', `${URL}/milestone/9`],
+      ['PR #11', `${URL}/pull/11`],
+      ['#8', `${URL}/issues/8`],
+      ['#5', `${URL}/issues/5`],
+      ['#7', `${URL}/milestone/7`],
+      ['#3', `${URL}/issues/3`],
+      ['PR #12', `${URL}/pull/12`],
+      ['#6', `${URL}/issues/6`],
+    ])
     await ui.unmount()
   })
 
-  test('the drawn texts and rows are the same with and without a URL; linked rows truncate', async ($, on) => {
-    const a = boot(on, ghAll(URL))
-    await $.session.start(start)
-    await a.clock.settle()
-    const ui = await $.ui.mount(PANE)
-    const withUrl = await texts(ui)
-    for (const hit of (await ui.findAll({ type: 'Text' })) ?? []) {
-      const holds = JSON.stringify(hit.children).includes('"Link"')
-      if (holds && hit.props.wrap !== undefined) expect(hit.props.wrap).toBe('truncate-end')
+  test('the drawn texts and rows are the same with and without a URL; each linked row truncates', async ($, on) => {
+    const draw = async (snapshot: Snapshot) => {
+      const host = { snapshot, events: FEED.slice(0, 2), asks: [], tasks: [] }
+      return host
     }
-    const outer = ((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => JSON.stringify(hit.children).includes('"Link"'))
-    expect(outer.some(hit => hit.props.wrap === 'truncate-end')).toBe(true)
+    const { clock } = boot(on, ghOk)
+    let current: Record<string, unknown> = await draw(full())
+    on('state.get', (_$, e, next) => {
+      const key = (e as { key?: string }).key ?? ''
+      if (!(key in current)) return next(e)
+      const value = key === 'snapshot' ? { shape: 'snapshot-2', value: current[key] } : current[key]
+
+      return { value: { value, version: 1 } } as never
+    })
+    await $.session.start(start)
+    await clock.settle()
+    let ui = await $.ui.mount(PANE)
+    // A Link's found text carries its address; the drawn words are the rest.
+    const withUrl = (await texts(ui)).map(t => t.replace(/https:\/\/github\.com\/o\/r\/(?:issues|pull|milestone)\/\d+/g, ''))
+    const linked = (await links(ui)).length
+    const cut = ((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => hit.props.wrap === 'truncate-end')
+    expect(linked).toBe(8)
+    expect(cut).toHaveLength(linked)
+    for (const hit of cut) expect(JSON.stringify(hit.children)).toContain('"Link"')
     await ui.unmount()
-    expect(a.opened.length).toBeGreaterThan(0)
-    expect(withUrl.join('\n')).toContain('#5')
+    current = await draw(full({ url: undefined }))
+    ui = await $.ui.mount(PANE)
+    expect(await texts(ui)).toEqual(withUrl)
+    expect(await links(ui)).toEqual([])
+    expect(((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => hit.props.wrap === 'truncate-end')).toEqual([])
+    await ui.unmount()
+    const state = (s: Snapshot) => ({ snap: s, held: [], question: null, running: [], events: FEED.slice(0, 2), header: false })
+    expect(paneRows(state(full()))).toBe(paneRows(state(full({ url: undefined }))))
   })
 
-  test('without a URL the pane draws the same texts and no Link', async ($, on) => {
-    const { clock } = boot(on, ghAll(undefined))
+  const strip = <T extends object>(rows: T[]): T[] =>
+    rows.map(r => Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'number')) as T)
+
+  test('a snapshot stored without url draws as before, with no Link', async ($, on) => {
+    const { clock } = boot(on, ghOk)
+    seed(on, { snapshot: full({ url: undefined }), events: strip(FEED.slice(0, 2)), asks: [], tasks: [] })
     await $.session.start(start)
     await clock.settle()
     const ui = await $.ui.mount(PANE)
+    const all = (await texts(ui)).join('\n')
+    expect(all).toContain('#5 Needs a decision')
+    expect(all).toContain('#3 Three closed')
     expect(await links(ui)).toEqual([])
+    await ui.unmount()
+  })
+
+  test('items and events stored without number draw plain beside a valid URL', async ($, on) => {
+    const { clock } = boot(on, ghOk)
+    const bare = { ...full(), gates: strip(full().gates), upNext: strip(full().upNext) }
+    seed(on, { snapshot: bare, events: strip(FEED.slice(0, 2)), asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
     expect((await texts(ui)).join('\n')).toContain('#5 Needs a decision')
+    // Only the milestone row, whose number is its own, links.
+    expect(await links(ui)).toEqual([['#7', `${URL}/milestone/7`]])
     await ui.unmount()
   })
 

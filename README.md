@@ -101,9 +101,10 @@ columns, and keeps it waiting below that; once you have opened it, it stays from
 
 The pane is read-only: it reads GitHub through `gh` read commands and the
 session through its hooks, writes nothing to GitHub or disk, and offers only
-open and refresh, plus the links the terminal opens. It is active only in a loopkit project (a working directory
-whose `docs/workflow.md` has `# Workflow contract` as its first heading) and stays silent
-elsewhere. Verified on Claude Code 2.1.333; mods are on by default from 2.1.287.
+open and refresh, plus the links the terminal opens. It is active only in a
+loopkit project (a working directory whose `docs/workflow.md` has `# Workflow
+contract` as its first heading) and stays silent elsewhere. Verified on Claude
+Code 2.1.333; mods are on by default from 2.1.287.
 
 ## Requirements
 

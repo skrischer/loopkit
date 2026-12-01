@@ -14,8 +14,9 @@ const snapshot = atom({ plugin: 'loopkit', key: 'snapshot' } as const, null as S
 const MAX_HELD = 50
 const MAX_TEXT = 200
 const MERGE = /\bgh\s+pr\s+merge\s+(\d+)/
-// A command that names another repository: its number is not this repo's.
-const OTHER_REPO = /(?:^|\s)(?:-R|--repo)(?:[\s=]|$)/
+// A command that names another repository (`-R`, also attached or in a
+// shorthand cluster, `--repo`, or a `GH_REPO=` prefix): its number is not this repo's.
+const OTHER_REPO = /(?:^|\s)(?:-[A-Za-z]*R|--repo(?:[\s=]|$)|GH_REPO=)/
 const EXIT_LINE = /^Exit code \d+$/
 // Control characters: C0 and C1 (with DEL).
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g
