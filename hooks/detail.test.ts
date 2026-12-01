@@ -37,6 +37,9 @@ test('a link target that does not start with https:// is stripped', () => {
     '[x][r]\n\n- [r]: http://h',
     '[x][r]\n\n  [r \\] q]: <file:///etc/passwd> "t"',
     '[x][r]\n\n[r]:\n  file:///etc/passwd',
+    '[a](javascript:x)(file:///y)',
+    '[a](javascript:x)(<file:///y>)',
+    '[a](javascript:x)(javascript:y)(file:///z)',
   ]) {
     expect(safeLinks(body)).not.toMatch(/file:|http:/)
   }

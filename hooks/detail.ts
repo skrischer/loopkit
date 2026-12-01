@@ -27,11 +27,22 @@ const AUTOLINK = /<([A-Za-z][A-Za-z0-9+.-]*:[^>\s]*)>/g
 
 export function safeLinks(text: string): string {
   const https = (target: string): boolean => target.startsWith('https://')
+  const once = (t: string): string =>
+    t
+      .replace(INLINE_TARGET, (all, target: string) => (https(target) ? all : ']'))
+      .replace(DEFINITION, (all, lead: string, target: string) => (https(target) ? all : `${lead}removed`))
+      .replace(AUTOLINK, (all, target: string) => (https(target) ? all : target))
+  // A strip can join what was left into a new link (`[a](x)(y)`): repeat
+  // until the text stops changing. Each pass only shortens it or ends at the
+  // same text, so the loop is bounded by the length.
+  let prev = text
+  let next = once(prev)
+  while (next !== prev) {
+    prev = next
+    next = once(prev)
+  }
 
-  return text
-    .replace(INLINE_TARGET, (all, target: string) => (https(target) ? all : ']'))
-    .replace(DEFINITION, (all, lead: string, target: string) => (https(target) ? all : `${lead}removed`))
-    .replace(AUTOLINK, (all, target: string) => (https(target) ? all : target))
+  return next
 }
 
 function shapeText(raw: unknown, max: number): string {
