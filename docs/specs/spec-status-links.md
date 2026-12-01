@@ -90,7 +90,7 @@ spec is moved to `docs/specs/archive/`.
   roadmap phase, and the event kinds without a number: subagent, task, denial,
   compaction, usage limit).
 - Any write from the dialog (comment, close, label, merge) and any prompt
-  fill: the dialog only reads and shows.
+  fill: the detail view only reads and shows.
 - Following a link inside a body or comment from the mod: a plain click on it
   does nothing; ctrl+click stays the terminal's own.
 - A detail for an event row (it keeps #367's plain `Link`), a roadmap phase,
