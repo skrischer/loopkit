@@ -608,8 +608,10 @@ describe('links in the pane', () => {
     ],
     counts: { 7: states(3, 1), 9: states(0, 2) },
   })
-  const links = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) =>
-    ((await ui.findAll({ type: 'Link' })) ?? []).map(hit => [hit.children.filter(c => typeof c === 'string').join(''), hit.props.href])
+  // The reference Markdown links of the list: [shown reference, address].
+  const refs = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) =>
+    ((await ui.findAll({ type: 'Markdown' })) ?? []).map(hit => /^\*\*\[(.*)\]\((.*)\)\*\*$/.exec(String(hit.props.text)) ?? [])
+  const links = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) => (await refs(ui)).map(m => [m[1], m[2]])
   const failedMerge = (on: Host) =>
     on('tool.call', () => ({ isError: true, result: undefined, text: 'Exit code 1\nnot mergeable' }) as never)
 
@@ -696,17 +698,19 @@ describe('links in the pane', () => {
     await $.session.start(start)
     await clock.settle()
     let ui = await $.ui.mount(PANE)
-    // A Link's found text carries its address; the drawn words are the rest.
-    const withUrl = (await texts(ui)).map(t => t.replace(/https:\/\/github\.com\/o\/r\/(?:issues|pull|milestone)\/\d+/g, ''))
     const linked = (await links(ui)).length
+    const withUrl = (await texts(ui)).length
     const cut = ((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => hit.props.wrap === 'truncate-end')
     expect(linked).toBe(8)
     expect(cut).toHaveLength(linked)
-    for (const hit of cut) expect(JSON.stringify(hit.children)).toContain('"Link"')
+    expect(await buttonTexts(ui)).toEqual(['Refresh'])
     await ui.unmount()
     current = await draw(full({ url: undefined }))
     ui = await $.ui.mount(PANE)
-    expect(await texts(ui)).toEqual(withUrl)
+    // The references come back as Text in place of the links.
+    const plain = (await texts(ui)).join('\n')
+    for (const ref of ['milestone #9', 'PR #11', '#8', '#5', '#7', '#3', 'PR #12', '#6']) expect(plain).toContain(ref)
+    expect((await texts(ui)).length).toBeGreaterThanOrEqual(withUrl)
     expect(await links(ui)).toEqual([])
     expect(((await ui.findAll({ type: 'Text' })) ?? []).filter(hit => hit.props.wrap === 'truncate-end')).toEqual([])
     await ui.unmount()
@@ -723,9 +727,8 @@ describe('links in the pane', () => {
     await $.session.start(start)
     await clock.settle()
     const ui = await $.ui.mount(PANE)
-    const all = [...(await texts(ui)), ...(await buttonTexts(ui))].join('\n')
-    expect(all).toContain('#5')
-    expect(all).toContain(' Needs a decision')
+    const all = (await texts(ui)).join('\n')
+    expect(all).toContain('#5 Needs a decision')
     expect(all).toContain('#3 Three closed')
     expect(await links(ui)).toEqual([])
     await ui.unmount()
@@ -811,34 +814,47 @@ describe('the detail view', () => {
   }
   const gh = { ...ghOk, 'issue view': issueView, 'pr view': pullView }
   const reads = (ran: string[][]) => ran.filter(a => a[1] !== 'repo' && a[2] === 'view')
+  // A plain click on a reference link: the press the engine raises on its Markdown.
+  const PAGES = { issue: 'issues', pull: 'pull', milestone: 'milestone' } as const
+  const click = (ui: Awaited<ReturnType<Host['ui']['mount']>>, key: string) => {
+    const [, kind, n] = key.split('-') as [string, keyof typeof PAGES, string]
+
+    return ui.press({ key, link: { href: `${URL}/${PAGES[kind]}/${n}` } as never })
+  }
   const drawn = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) => (await texts(ui)).join('\n')
 
-  test('issue, PR and milestone rows are a Link and a plain Button; nothing else is', async ($, on) => {
-    const { clock } = boot(on, gh)
+  test('issue, PR and milestone references are a Markdown link; no row Button remains', async ($, on) => {
+    const { clock, ran } = boot(on, gh)
     seed(on, { snapshot: items, events: FEED, asks: [], tasks: [] })
     await $.session.start(start)
     await clock.settle()
     const ui = await $.ui.mount(PANE)
-    const buttons = (await ui.findAll({ type: 'Button' })) ?? []
-    expect(buttons.map(b => b.props.key)).toEqual([
-      'needs-milestone-9',
-      'needs-pull-11',
-      'needs-issue-8',
-      'needs-issue-5',
-      'milestones-milestone-7',
-      'next-issue-6',
-      'Refresh',
+    expect(await buttonTexts(ui)).toEqual(['Refresh'])
+    const md = (await ui.findAll({ type: 'Markdown' })) ?? []
+    expect(md.map(m => [m.props.key, m.props.text])).toEqual([
+      ['needs-milestone-9', `**[milestone #9](${URL}/milestone/9)**`],
+      ['needs-pull-11', `**[PR #11](${URL}/pull/11)**`],
+      ['needs-issue-8', `**[#8](${URL}/issues/8)**`],
+      ['needs-issue-5', `**[#5](${URL}/issues/5)**`],
+      ['milestones-milestone-7', `**[#7](${URL}/milestone/7)**`],
+      ['events-issue-3', `**[#3](${URL}/issues/3)**`],
+      ['next-issue-6', `**[#6](${URL}/issues/6)**`],
     ])
-    for (const b of buttons.slice(0, 6)) expect(b.props.plain).toBe(true)
-    expect(buttons[5]?.text).toBe(' Build it')
     const boxes = ((await ui.findAll({ type: 'Box' })) ?? []).filter(b => b.props.flexWrap === 'nowrap')
-    expect(boxes).toHaveLength(6)
+    expect(boxes).toHaveLength(7)
     for (const box of boxes) {
-      expect(box.children.map(c => (typeof c === 'object' ? (c as { type?: string }).type : c))).toEqual(['Text', 'Button'])
-      expect(JSON.stringify(box.children[0])).toContain('"Link"')
+      const kinds = box.children.map(c => (typeof c === 'object' ? (c as { type?: string }).type : c))
+      expect(kinds.filter(k => k === 'Markdown')).toHaveLength(1)
+      expect(kinds.at(-1)).toBe('Text')
     }
-    // The event, the phase and the row without a number hold no Button.
-    expect(buttons.map(b => b.text).join('|')).not.toMatch(/Three closed|later|No number here/)
+    // The milestone row keeps its bar, figures and percent as plain Text.
+    const all = (await texts(ui)).join('\n')
+    expect(all).toContain('█')
+    expect(all).toContain('1/2  50%')
+    // The row without a number and the phase draw plain; a press runs no read until clicked.
+    expect(all).toContain('#7 No number here')
+    expect(all).toContain('later')
+    expect(reads(ran)).toEqual([])
     await ui.unmount()
   })
 
@@ -849,7 +865,7 @@ describe('the detail view', () => {
     await clock.settle()
     const before = opened.length
     const ui = await $.ui.mount(PANE)
-    await ui.press({ key: 'next-issue-6' })
+    await click(ui, 'next-issue-6')
     await clock.settle()
     expect(reads(ran)).toEqual([
       ['gh', 'issue', 'view', '6', '--json', 'number,title,state,body,labels,milestone,projectItems,comments'],
@@ -883,13 +899,25 @@ describe('the detail view', () => {
     await ui.unmount()
   })
 
+  test('a click on an event reference opens its detail', async ($, on) => {
+    const { clock, ran } = boot(on, gh)
+    seed(on, { snapshot: items, events: [...FEED, { kind: 'merge-failed', text: 'PR #11 docs merge failed', at: 0, count: 1, number: 11 }], asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const ui = await $.ui.mount(PANE)
+    await click(ui, 'events-pull-11')
+    await clock.settle()
+    expect(reads(ran)).toEqual([['gh', 'pr', 'view', '11', '--json', 'number,title,state,body,headRefName,isDraft,comments']])
+    await ui.unmount()
+  })
+
   test('a press on a PR row shows the PR detail', async ($, on) => {
     const { clock, ran } = boot(on, gh)
     seed(on, { snapshot: items, events: [], asks: [], tasks: [] })
     await $.session.start(start)
     await clock.settle()
     const ui = await $.ui.mount(PANE)
-    await ui.press({ key: 'needs-pull-11' })
+    await click(ui, 'needs-pull-11')
     await clock.settle()
     expect(reads(ran)).toEqual([['gh', 'pr', 'view', '11', '--json', 'number,title,state,body,headRefName,isDraft,comments']])
     const all = await drawn(ui)
@@ -907,11 +935,11 @@ describe('the detail view', () => {
     await clock.settle()
     const ui = await $.ui.mount(PANE)
     expect(await drawn(ui)).toContain('Needs you (4)')
-    await ui.press({ key: 'next-issue-6' })
+    await click(ui, 'next-issue-6')
     await clock.settle()
     await ui.press({ key: 'detail-back' })
     await clock.settle()
-    await ui.press({ key: 'needs-pull-11' })
+    await click(ui, 'needs-pull-11')
     await clock.settle()
     release()
     await clock.settle()
@@ -927,7 +955,7 @@ describe('the detail view', () => {
     await $.session.start(start)
     await clock.settle()
     const ui = await $.ui.mount(PANE)
-    await ui.press({ key: 'next-issue-6' })
+    await click(ui, 'next-issue-6')
     await clock.settle()
     const all = await drawn(ui)
     expect(all).toContain('no stub for issue view')
@@ -956,7 +984,7 @@ describe('the detail view', () => {
       const mounted = await $.ui.mount(PANE)
       expect(await drawn(mounted)).toContain('Needs you (4)')
       ran.length = 0
-      await mounted.press({ key })
+      await click(mounted, key)
       await clock.settle()
       expect(ran).toEqual([
         ['gh', 'api', `repos/{owner}/{repo}/milestones/${num}`],
@@ -967,10 +995,11 @@ describe('the detail view', () => {
       expect(all).toContain(num === 7 ? 'alpha' : 'beta')
       expect(all).toContain('Issues (2)')
       const rows = (await mounted.findAll({ type: 'Button' })) ?? []
-      expect(rows.map(b => b.props.key)).toEqual(['detail-issue-6', 'detail-issue-3', 'detail-back'])
+      expect(rows.map(b => b.props.key)).toEqual(['detail-back'])
       const md = (await mounted.findAll({ type: 'Markdown' })) ?? []
+      expect(md.map(m => m.props.key)).toEqual(['detail-body', 'detail-issue-6', 'detail-issue-3'])
       expect(md.map(m => m.props.text).join('')).toContain(num === 7 ? 'The alpha theme\n[bad]' : 'No description')
-      await mounted.press({ key: 'detail-issue-6' })
+      await click(mounted, 'detail-issue-6')
       await clock.settle()
       expect(await drawn(mounted)).toContain('Build it')
       expect(ran.at(-1)).toEqual(['gh', 'issue', 'view', '6', '--json', 'number,title,state,body,labels,milestone,projectItems,comments'])
