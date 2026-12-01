@@ -15,18 +15,23 @@ export const MAX_COMMENTS = 5
 // Everything below shapes untrusted GitHub text for display. Nothing here
 // reaches the model, a command argument or an address.
 
-// A Markdown link whose target is not https draws as its text. The inline
-// form `[text](target)` and the autolink `<target>` are both rewritten.
-const INLINE_LINK = /(!?)\[((?:[^[\]]|\[[^[\]]*\])*)\]\(\s*<?((?:[^()\s>]|\([^()\s]*\))*)[^)]*\)/g
-// A reference definition `[label]: target`; one with a non-https target is dropped.
-const DEFINITION = /^ {0,3}\[[^\]]+\]:[ \t]*<?(\S*?)>?(?:[ \t].*)?$/gm
+// A Markdown link whose target is not https is stripped of its target. The
+// match sits on the destination side, which every link form passes through,
+// so it does not depend on how the label is written: an inline `](target)`
+// loses its target (the label stays as text), a reference definition
+// `[label]: target` (at a line start, in a quote or a list too) gets the inert
+// target `removed`, and an autolink `<target>` becomes its text.
+const INLINE_TARGET = /\]\(\s*<?((?:[^()\s>]|\([^()\s]*\))*)[^)]*\)/g
+const DEFINITION = /^([ \t>*+\-\d.]*\[[^\n]*?\]:[ \t]*\n?[ \t]*)<?(\S+?)>?(?=\s|$)/gm
 const AUTOLINK = /<([A-Za-z][A-Za-z0-9+.-]*:[^>\s]*)>/g
 
 export function safeLinks(text: string): string {
+  const https = (target: string): boolean => target.startsWith('https://')
+
   return text
-    .replace(INLINE_LINK, (all, _bang: string, label: string, target: string) => (target.startsWith('https://') ? all : label))
-    .replace(DEFINITION, (all, target: string) => (target.startsWith('https://') ? all : ''))
-    .replace(AUTOLINK, (all, target: string) => (target.startsWith('https://') ? all : target))
+    .replace(INLINE_TARGET, (all, target: string) => (https(target) ? all : ']'))
+    .replace(DEFINITION, (all, lead: string, target: string) => (https(target) ? all : `${lead}removed`))
+    .replace(AUTOLINK, (all, target: string) => (https(target) ? all : target))
 }
 
 function shapeText(raw: unknown, max: number): string {

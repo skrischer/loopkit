@@ -24,12 +24,23 @@ test('only the last 5 comments show, oldest first', () => {
   expect(shapeComments(list).map(c => c.body)).toEqual(['c3', 'c4', 'c5', 'c6', 'c7'])
 })
 
-test('a link target that does not start with https:// becomes its text', () => {
-  expect(safeLinks('[a](javascript:x) [b](http://h) [c](file:///etc) [d](https://ok.dev/x)')).toBe('a b c [d](https://ok.dev/x)')
+test('a link target that does not start with https:// is stripped', () => {
+  expect(safeLinks('[a](javascript:x) [b](http://h) [c](file:///etc) [d](https://ok.dev/x)')).toBe('[a] [b] [c] [d](https://ok.dev/x)')
   expect(safeLinks('<file:///x> <https://ok.dev>')).toBe('file:///x <https://ok.dev>')
-  expect(safeLinks('![i](data:x)')).toBe('i')
-  expect(safeLinks('[a [b] c](file:///etc/passwd)')).toBe('a [b] c')
-  expect(safeLinks('[x][r]\n\n[r]: file:///etc/passwd\n[s]: https://ok.dev')).toBe('[x][r]\n\n\n[s]: https://ok.dev')
+  expect(safeLinks('[a(1)](file:///x(y))')).toBe('[a(1)]')
+  for (const body of [
+    '[a [b] c](file:///etc/passwd)',
+    '[a \\] b](file:///etc/passwd)',
+    '[a `]` b](file:///etc/passwd)',
+    '[x][r]\n\n[r]: file:///etc/passwd',
+    '[x][r]\n\n> [r]: file:///etc/passwd',
+    '[x][r]\n\n- [r]: http://h',
+    '[x][r]\n\n  [r \\] q]: <file:///etc/passwd> "t"',
+    '[x][r]\n\n[r]:\n  file:///etc/passwd',
+  ]) {
+    expect(safeLinks(body)).not.toMatch(/file:|http:/)
+  }
+  expect(safeLinks('[s]: https://ok.dev "t"')).toBe('[s]: https://ok.dev "t"')
 })
 
 test('a number that is not a positive safe integer runs no command', async ($, on) => {

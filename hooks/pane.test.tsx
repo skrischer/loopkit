@@ -854,7 +854,7 @@ describe('the detail view', () => {
     const md = (await ui.findAll({ type: 'Markdown' })) ?? []
     expect(md.map(m => m.props.key)).toEqual(['detail-body', 'detail-comment-0'])
     expect(md[0]?.props.text).not.toContain('javascript')
-    expect(md[0]?.props.text).toContain('bad [ok](https://example.com)')
+    expect(md[0]?.props.text).toContain('[bad] [ok](https://example.com)')
     expect(md[1]?.props.text).toBe('looks good')
     const argvs = ran.length
     const shownBefore = await drawn(ui)
