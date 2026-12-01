@@ -1,7 +1,7 @@
 import { atom, read } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Ask, Asking, Beat, FeedEvent, Meters, Snapshot, Task } from '../types'
+import type { Ask, Asking, Beat, DetailState, FeedEvent, Meters, Snapshot, Task } from '../types'
 import { limitActive, when } from './meters'
 
 // Every value here is ephemeral session state, re-derived from GitHub and the
@@ -17,6 +17,7 @@ export const meters = atom({ plugin: 'loopkit', key: 'meters' } as const, { comp
 export const beat = atom({ plugin: 'loopkit', key: 'beat' } as const, null as Beat | null)
 export const lastText = atom({ plugin: 'loopkit', key: 'lastText' } as const, null as number | null)
 export const events = atom({ plugin: 'loopkit', key: 'events' } as const, [] as FeedEvent[])
+export const detail = atom({ plugin: 'loopkit', key: 'detail' } as const, null as DetailState | null)
 
 export function statusLine(
   s: Snapshot | null,

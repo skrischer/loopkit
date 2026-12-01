@@ -16,7 +16,7 @@
 | `skills/*/references/` | Subagent-only or some-runs-only detail a core `SKILL.md` links with when to read it — not skills |
 | `skills/shared/` | Plugin-shipped shared references, not skills: `iteration-steps.md` (prior-art challenge / architecture seed / roadmap seeding and the phase-size limit — inception, roadmap; plan for a split), `preflight.md` (the `gh`/`git` preflight — inception, plan, implement, roadmap, ship), `trust-boundary.md` (read-discipline, shell-hygiene, capability separation — plan, implement, roadmap, ship), `needs-you.md` (the `Needs you:` line, the one form of a request to the human the run does not wait for — inception, plan, implement, roadmap, ship), `review-bound.md` (the agent-review bound: finding classes, rounds and growth by cause, review notes, follow-ups — plan, implement) |
 | `skills/*/templates/` | Pure artifact blueprints, filled into target projects by inception |
-| `hooks/` + `types/` | The status mod: a TypeScript module Claude Code runs (`hooks/hooks.json`) with its state contract (`types/`); inputs GitHub (`gh`) and session events (turn, tool and agent events, plus the meter events: `session.measure`, compaction, stop failure, permission denial), outputs a pane and a status-line entry |
+| `hooks/` + `types/` | The status mod: a TypeScript module Claude Code runs (`hooks/hooks.json`) with its state contract (`types/`); inputs GitHub (`gh`) and session events (turn, tool and agent events, plus the meter events: `session.measure`, compaction, stop failure, permission denial), outputs a pane (the list, or the detail view a press on a row opens) and a status-line entry |
 | `.claude-plugin/` | `plugin.json` (naming the status mod's types) + `marketplace.json` |
 | `docs/` (target project) | vision/constitution/prior-art/architecture + `roadmap.md` + `workflow.md` + `design.md` + `release.md` |
 | GitHub (issues/milestones/board/PRs) | the single durable state machine |
@@ -85,7 +85,8 @@
 8. **Status view:** a session starts in a loopkit project -> the status mod
    reads GitHub (`gh`) and session events -> derives needs-you, milestones,
    running and up next -> pane + status line; re-read after a turn, after a
-   merge and every 2 minutes.
+   merge and every 2 minutes. A press on an issue, PR or milestone row reads
+   that item (`gh`) into the pane's detail view; `Back` returns to the list.
 
 ## Where new code goes
 

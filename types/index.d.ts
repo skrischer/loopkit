@@ -40,6 +40,33 @@ export type Meters = {
 }
 export type Beat = { working: boolean; since: number }
 export type FeedEvent = { kind: string; text: string; at: number; count: number; number?: number }
+export type DetailComment = { author: string; at: string; body: string }
+export type IssueDetail = {
+  kind: 'issue'
+  title: string
+  state: string
+  milestone: string | null
+  status: string | null
+  labels: string[]
+  depends: string | null
+  body: string
+  comments: DetailComment[]
+}
+export type PullDetail = {
+  kind: 'pull'
+  title: string
+  state: string
+  branch: string
+  draft: boolean
+  body: string
+  comments: DetailComment[]
+}
+export type DetailKind = 'issue' | 'pull'
+export type DetailView = 'loading' | { error: string } | IssueDetail | PullDetail
+// The pane's detail view: a stack of opened items, the top one drawn. An empty
+// stack, or an unset atom, draws the list.
+export type DetailEntry = { kind: DetailKind; number: number; view: DetailView }
+export type DetailState = { stack: DetailEntry[] }
 
 declare module 'claude-code' {
   interface PluginState {
@@ -55,6 +82,7 @@ declare module 'claude-code' {
       beat: Beat | null // default null
       lastText: number | null // default null
       events: FeedEvent[] // default []
+      detail: DetailState | null // default null
     }
   }
 }
