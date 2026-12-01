@@ -30,7 +30,8 @@ visualisation carries no design artifact.
 
 One UI surface exists: the status mod's terminal pane and status line. Its
 design is an SVG mock in the same medium, `docs/design/status-pane.svg`,
-drawn at terminal scale with sample data; it adds no UI tokens.
+drawn at terminal scale with sample data; its detail view is
+`docs/design/status-detail.svg`. Neither adds UI tokens.
 
 ## Design tool
 

@@ -282,7 +282,7 @@ describe('the pane', () => {
     await clock.settle()
     await $.command.run({ command: 'loopkit-status', args: '', origin: { kind: 'composer' } })
     const ui = await $.ui.mount(PANE)
-    const all = (await texts(ui)).join('\n')
+    const all = [...(await texts(ui)), ...(await buttonTexts(ui))].join('\n')
     expect(all).toContain('Needs you (1)')
     expect(all).toContain('#5')
     expect(all).toContain('Milestones (1)')
@@ -351,7 +351,7 @@ describe('the wiring', () => {
       ['7', '9'].map(n => ['gh', 'issue', 'list', '--milestone', n, '--state', 'all', '--limit', '1000', '--json', 'state']),
     )
     const ui = await $.ui.mount(PANE)
-    const all = (await texts(ui)).join('\n')
+    const all = [...(await texts(ui)), ...(await buttonTexts(ui))].join('\n')
     expect(all).toContain('0/10')
     expect(all).not.toContain('0/4')
     expect(all).toContain('milestone #9')
@@ -368,7 +368,7 @@ describe('the wiring', () => {
     await $.command.run(run)
     expect(status.at(-1)).toBe('no stub for issue list')
     const ui = await $.ui.mount(PANE)
-    const all = (await texts(ui)).join('\n')
+    const all = [...(await texts(ui)), ...(await buttonTexts(ui))].join('\n')
     expect(all).toContain('no stub for issue')
     expect(all).toContain('50%')
     await ui.unmount()
@@ -813,24 +813,32 @@ describe('the detail view', () => {
   const reads = (ran: string[][]) => ran.filter(a => a[1] !== 'repo' && a[2] === 'view')
   const drawn = async (ui: Awaited<ReturnType<Host['ui']['mount']>>) => (await texts(ui)).join('\n')
 
-  test('issue and PR rows of Needs you and Up next are a Link and a plain Button; nothing else is', async ($, on) => {
+  test('issue, PR and milestone rows are a Link and a plain Button; nothing else is', async ($, on) => {
     const { clock } = boot(on, gh)
     seed(on, { snapshot: items, events: FEED, asks: [], tasks: [] })
     await $.session.start(start)
     await clock.settle()
     const ui = await $.ui.mount(PANE)
     const buttons = (await ui.findAll({ type: 'Button' })) ?? []
-    expect(buttons.map(b => b.props.key)).toEqual(['needs-pull-11', 'needs-issue-8', 'needs-issue-5', 'next-issue-6', 'Refresh'])
-    for (const b of buttons.slice(0, 4)) expect(b.props.plain).toBe(true)
-    expect(buttons[3]?.text).toBe(' Build it')
+    expect(buttons.map(b => b.props.key)).toEqual([
+      'needs-milestone-9',
+      'needs-pull-11',
+      'needs-issue-8',
+      'needs-issue-5',
+      'milestones-milestone-7',
+      'next-issue-6',
+      'Refresh',
+    ])
+    for (const b of buttons.slice(0, 6)) expect(b.props.plain).toBe(true)
+    expect(buttons[5]?.text).toBe(' Build it')
     const boxes = ((await ui.findAll({ type: 'Box' })) ?? []).filter(b => b.props.flexWrap === 'nowrap')
-    expect(boxes).toHaveLength(4)
+    expect(boxes).toHaveLength(6)
     for (const box of boxes) {
       expect(box.children.map(c => (typeof c === 'object' ? (c as { type?: string }).type : c))).toEqual(['Text', 'Button'])
       expect(JSON.stringify(box.children[0])).toContain('"Link"')
     }
-    // The milestone row, the event, the phase and the row without a number hold no Button.
-    expect(buttons.map(b => b.text).join('|')).not.toMatch(/m7|Three closed|later|No number here/)
+    // The event, the phase and the row without a number hold no Button.
+    expect(buttons.map(b => b.text).join('|')).not.toMatch(/Three closed|later|No number here/)
     await ui.unmount()
   })
 
@@ -925,5 +933,55 @@ describe('the detail view', () => {
     expect(all).toContain('no stub for issue view')
     expect(await ui.find({ type: 'Button', text: /Back/ })).toBeTruthy()
     await ui.unmount()
+  })
+
+  test('a press on a milestone row shows its issues; each drills down and Back steps back', async ($, on) => {
+    const milestone = { title: 'alpha', description: 'The alpha theme\n[bad](file:///x)' }
+    const list = [
+      { number: 6, title: 'Build it', state: 'OPEN' },
+      { number: 3, title: 'Done thing', state: 'CLOSED' },
+    ]
+    const withMilestone = {
+      ...gh,
+      'api repos/{owner}/{repo}/milestones/7': milestone,
+      'api repos/{owner}/{repo}/milestones/9': { title: 'beta', description: null },
+      counts: { '7': list, '9': list },
+    }
+    const { clock, ran, opened } = boot(on, withMilestone)
+    seed(on, { snapshot: items, events: [], asks: [], tasks: [] })
+    await $.session.start(start)
+    await clock.settle()
+    const before = opened.length
+    for (const [key, num] of [['needs-milestone-9', 9], ['milestones-milestone-7', 7]] as const) {
+      const mounted = await $.ui.mount(PANE)
+      expect(await drawn(mounted)).toContain('Needs you (4)')
+      ran.length = 0
+      await mounted.press({ key })
+      await clock.settle()
+      expect(ran).toEqual([
+        ['gh', 'api', `repos/{owner}/{repo}/milestones/${num}`],
+        ['gh', 'issue', 'list', '--milestone', String(num), '--state', 'all', '--limit', '200', '--json', 'number,title,state'],
+      ])
+      const all = [...(await texts(mounted)), ...(await buttonTexts(mounted))].join('\n')
+      expect(all).toContain(`milestone #${num}`)
+      expect(all).toContain(num === 7 ? 'alpha' : 'beta')
+      expect(all).toContain('Issues (2)')
+      const rows = (await mounted.findAll({ type: 'Button' })) ?? []
+      expect(rows.map(b => b.props.key)).toEqual(['detail-issue-6', 'detail-issue-3', 'detail-back'])
+      const md = (await mounted.findAll({ type: 'Markdown' })) ?? []
+      expect(md.map(m => m.props.text).join('')).toContain(num === 7 ? 'The alpha theme\n[bad]' : 'No description')
+      await mounted.press({ key: 'detail-issue-6' })
+      await clock.settle()
+      expect(await drawn(mounted)).toContain('Build it')
+      expect(ran.at(-1)).toEqual(['gh', 'issue', 'view', '6', '--json', 'number,title,state,body,labels,milestone,projectItems,comments'])
+      await mounted.press({ key: 'detail-back' })
+      await clock.settle()
+      expect(await drawn(mounted)).toContain('Issues (2)')
+      await mounted.press({ key: 'detail-back' })
+      await clock.settle()
+      expect(await drawn(mounted)).toContain('Needs you (4)')
+      await mounted.unmount()
+    }
+    expect(opened.length).toBe(before)
   })
 })
