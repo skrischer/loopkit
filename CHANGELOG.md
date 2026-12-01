@@ -8,6 +8,30 @@ Versioning and the release process are defined in [`docs/release.md`](docs/relea
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-01
+
+### Added
+
+- **The status pane's numbers link to GitHub.** Every issue, PR and milestone
+  number in the pane is a link to its GitHub page, and ctrl+click opens it. The
+  address is built from the repository's URL and the number alone. A terminal
+  without hyperlink support shows the address after the number instead. The
+  status line stays text. (#371)
+- **A detail view inside the status pane.** A press on an issue or PR row in
+  Needs you or Up next shows the item's detail in the pane: a click in the
+  fullscreen layout, or Tab and Enter once the pane has the focus. The detail
+  holds the title, state, labels, milestone, `Depends on`, the body as Markdown,
+  and the last comments. `Back` (`b`) returns to the list. The text is read on
+  the press and displayed as inert data. (#372)
+- **Milestone detail with drill-down.** A press on a milestone row lists the
+  milestone's issues. A press on one of them shows its detail, and `Back` steps
+  back one view at a time. (#373)
+
+### Changed
+
+- The constitution's "Read-only status mod" principle and the architecture
+  state the links and the detail view. (#371, #372)
+
 ## [2.6.0] - 2026-11-16
 
 ### Changed
@@ -412,7 +436,9 @@ marker, not a reconstructed history; changes from here forward are recorded abov
 - Foundation docs (vision, constitution, architecture, prior-art, roadmap) and
   the per-project contracts (`docs/workflow.md`, `docs/design.md`).
 
-[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/skrischer/loopkit/compare/v2.6.0...v2.7.0
+[2.6.0]: https://github.com/skrischer/loopkit/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/skrischer/loopkit/compare/v2.4.1...v2.5.0
 [2.4.1]: https://github.com/skrischer/loopkit/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/skrischer/loopkit/compare/v2.3.0...v2.4.0
