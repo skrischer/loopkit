@@ -851,6 +851,8 @@ describe('the detail view', () => {
       expect(refBox.children.map(c => c.type)).toEqual(['Markdown'])
       const label = /^\*\*\[(.*)\]\(.*\)\*\*$/.exec(refBox.children[0]!.props.text)?.[1] ?? ''
       expect(refBox.props).toMatchObject({ width: label.length, height: 1, overflow: 'hidden', flexShrink: 0 })
+      // The test view does not carry a `hover` (the surface applies it); the key makes the Box its scope.
+      expect(refBox.props.key).toBe(`ref-${String((refBox.children[0] as { props: { key?: string } }).props.key)}`)
     }
     // The milestone row keeps its bar, figures and percent as plain Text.
     const all = (await texts(ui)).join('\n')
