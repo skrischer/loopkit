@@ -247,11 +247,13 @@ export async function renderPane($: EngineInterface, e: RenderInput): Promise<Re
     if (href === undefined || n === undefined || !Number.isSafeInteger(n) || n <= 0 || !REF.test(ref) || ref.length > width) return null
 
     return (
-      <Markdown
-        key={`${section}-${kind}-${n}`}
-        text={`**[${ref}](${href})**`}
-        onLinkPress={() => void openDetail($, kind, n, push).catch(() => undefined)}
-      />
+      <Box width={ref.length} height={1} overflow="hidden" flexShrink={0}>
+        <Markdown
+          key={`${section}-${kind}-${n}`}
+          text={`**[${ref}](${href})**`}
+          onLinkPress={() => void openDetail($, kind, n, push).catch(() => undefined)}
+        />
+      </Box>
     )
   }
   // A row's first line: the reference link and the rest of the line side by

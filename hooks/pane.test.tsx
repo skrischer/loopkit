@@ -844,8 +844,13 @@ describe('the detail view', () => {
     expect(boxes).toHaveLength(7)
     for (const box of boxes) {
       const kinds = box.children.map(c => (typeof c === 'object' ? (c as { type?: string }).type : c))
-      expect(kinds.filter(k => k === 'Markdown')).toHaveLength(1)
+      expect(kinds.filter(k => k === 'Box')).toHaveLength(1)
+      expect(kinds.filter(k => k === 'Markdown')).toHaveLength(0)
       expect(kinds.at(-1)).toBe('Text')
+      const refBox = box.children.find(c => typeof c === 'object' && (c as { type?: string }).type === 'Box') as never as { props: Record<string, unknown>; children: { type?: string; props: { text: string } }[] }
+      expect(refBox.children.map(c => c.type)).toEqual(['Markdown'])
+      const label = /^\*\*\[(.*)\]\(.*\)\*\*$/.exec(refBox.children[0]!.props.text)?.[1] ?? ''
+      expect(refBox.props).toMatchObject({ width: label.length, height: 1, overflow: 'hidden', flexShrink: 0 })
     }
     // The milestone row keeps its bar, figures and percent as plain Text.
     const all = (await texts(ui)).join('\n')

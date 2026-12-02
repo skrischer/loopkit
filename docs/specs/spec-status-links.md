@@ -129,9 +129,13 @@ spec is moved to `docs/specs/archive/`.
     `needs-pull-34`, `needs-milestone-7`, `milestones-milestone-7`,
     `events-issue-3`) and its `onLinkPress` opens the detail of that kind and
     number. A plain click, where the surface reports clicks, raises the press;
-    a ctrl or alt click opens the address on GitHub. No address is drawn.
-  - The row's first line is a `Box` row (`flexWrap="nowrap"`) of the
-    `Markdown` and a `Text` (`wrap="truncate-end"`) holding the rest of the
+    a ctrl or alt click opens the address on GitHub. No address is drawn:
+    the `Markdown` sits alone in a `Box` as wide as the reference
+    (`width` equals its length), one row high (`height={1}`), with
+    `overflow="hidden"` and `flexShrink={0}`, so an address the engine
+    appends falls outside the box and is cut.
+  - The row's first line is a `Box` row (`flexWrap="nowrap"`) of that
+    reference `Box` and a `Text` (`wrap="truncate-end"`) holding the rest of the
     line as drawn before, cut to the width the reference leaves. Only the
     reference goes into `Markdown`, never a title.
   - Rows: issue and PR rows of Needs you and Up next, milestone rows of Needs
@@ -299,7 +303,8 @@ none
 | The base is the `url` field of `gh repo view`, never `https://github.com/` plus `nameWithOwner` | The same read already runs; a GitHub Enterprise host keeps its own address | 2026-11-30 |
 | The page follows the kind: `qa` and a milestone row → `milestone`; `spec` and `merge-failed` → `pull`; `escalated`, `parked`, `frontier` and `issue-closed` → `issues`; `phase` and every other event kind → no link | Each kind already names what its number is; the GitHub paths are `/milestone/<n>`, `/pull/<n>`, `/issues/<n>` | 2026-11-30 |
 | Numbers are stored, never parsed from display text: `Item.number` (every kind but `phase`), `FeedEvent.number` (`issue-closed`, `merge-failed`), `Snapshot.url` | The text is cut and titled for display; a number taken from it could be a title's. Optional fields keep the stored shape (C5); a deliberate exception to session-meters' "a new field needs a new shape", since a missing field draws plain (V6) | 2026-11-30 |
-| Only the number is the link, not the row (C3) | The human's choice at the spec-acceptance gate, as asked: the number is what is clicked. The mod cannot ask whether the terminal draws OSC 8; where it does not, the address after the number cuts the rest of a linked row (title, bar, figures, event verb). A row-wide link would have kept the row whole; the human chose the number | 2026-11-30 |
+| Only the number is the link, not the row (C3) | The human's choice at the spec-acceptance gate, as asked: the number is what is clicked. The mod cannot ask whether the terminal draws OSC 8; the number is what is clicked, and a row-wide link was not chosen | 2026-11-30 |
+| No address line below a row; the engine keeps its hyperlink verdict to itself; without OSC 8 a press does not land | The human's verdict at the milestone QA gate (2026-12-02): the mod cannot learn whether Claude Code judges the terminal link-capable, and where it judges not, a plain click raises no press either, so an address line would be offered for nothing. The reference `Box` (C6) cuts the appended address instead | 2026-12-02 |
 | No new design artifact for the links; `docs/design/status-detail.svg` for the dialog | The links leave the drawn texts and rows unchanged (C4), so `docs/design/status-pane.svg` stays the list's design. The dialog is a new view, so its layout is drawn as a mock per `docs/design.md` | 2026-12-01 |
 
 ## Tracking
@@ -369,12 +374,16 @@ Each issue references this spec path in its body.
   - an issue number in Up next;
   - a `PR #<n>`, when one is open.
 
-  In a terminal Claude Code draws without OSC 8 (for example inside tmux), the
-  rows keep their count and draw no address after a number (O1, C4)
+  In a terminal Claude Code draws without OSC 8 (for example inside tmux, or
+  with `FORCE_HYPERLINK=0`), the rows keep their count and draw no address
+  after a number: `#32 status-links ███  4/4  100%`. The number is plain text
+  there and a click on it does nothing (O1, C4, C6)
 
 - [ ] V9. A pane test: each reference with a detail (issue, PR and milestone
   rows, issue-closed and merge-failed events) is a `Markdown` keyed
-  `<section>-<kind>-<n>` whose text is the bold link, beside a `Text` cut to
+  `<section>-<kind>-<n>` whose text is the bold link, the only child of a
+  `Box` (`width` the reference's length, `height` 1, `overflow="hidden"`,
+  `flexShrink` 0), beside a `Text` cut to
   the width left; pressing its link opens the right detail; no row `Button`
   remains (only `Refresh` and `Back`); a row without an address or number,
   phases and other events draw plain text; the milestone row keeps its bar and
@@ -413,10 +422,9 @@ Each issue references this spec path in its body.
 
 | Risk | Mitigation |
 |---|---|
-| The terminal (or tmux) has no OSC 8 support, or Claude Code judges so | The `Markdown` link draws its text without an address and the row count holds (C4); ctrl+click may open nothing there. V8 checks it |
+| The terminal (or tmux) has no OSC 8 support, or Claude Code judges so | The engine appends the address to the `Markdown`; the reference `Box` cuts it (C6), so the row draws as with hyperlinks and the row count holds (C4). The number is plain, unclickable text there. V8 checks it |
 | A forged repository URL turns a link into a lure | The address takes only a URL that passes C2's pattern, plus a stored integer; any other value draws the row plain |
 | An untrusted body draws misleading content (a fake link, a `file:` link, a huge text) | C9: control characters stripped, length cut, non-`https` link targets drawn as text, link presses do nothing; the text reaches neither the model nor a command |
-| On a terminal without OSC 8 the fallback address widens the reference's `Text` | The rest of the row truncates (C6) and the `Box` does not wrap |
 | A milestone with many issues makes a long dialog | The list reads at most 200 issues; the pane scrolls with its keys |
 | An engine whose `$.ui.resolve` has no `Markdown` or `Link` | The README names the version the QA gate verified, as it does for the mod today |
 
@@ -426,3 +434,4 @@ Implementation choices only, added pre-merge on the issue branch.
 
 - #369: a non-`https` autolink (`<target>`) is rewritten to its target text beside the inline `[text](target)` form (C9); the detail's `Back` sits after the comments, as in the design, with `b` reaching it from anywhere in the view.
 - #370: a milestone's own press and the Needs you `qa` row share one kind `milestone`; the milestone view draws its description as the `detail-body` `Markdown` and its issue count as `closed/total` in the fields line; a press inside it pushes an `issue` entry (`openDetail` with `push`), so `Back` pops to the milestone, then to the list.
+- #377: the reference `Box` carries no `key`; the `Markdown` keeps it, so a key lookup still finds the link.

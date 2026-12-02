@@ -106,6 +106,9 @@ open and refresh, plus the links the terminal opens and the detail view. It is
 active only in a loopkit project (a working directory whose `docs/workflow.md`
 has `# Workflow contract` as its first heading) and stays silent elsewhere.
 Verified on Claude Code 2.1.333; mods are on by default from 2.1.287.
+Where Claude Code does not recognise a terminal's link support, the numbers are
+plain text; `FORCE_HYPERLINK=1` turns the links on for a terminal that supports
+them.
 
 ## Requirements
 
