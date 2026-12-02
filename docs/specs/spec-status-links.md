@@ -134,6 +134,11 @@ spec is moved to `docs/specs/archive/`.
     (`width` equals its length), one row high (`height={1}`), with
     `overflow="hidden"` and `flexShrink={0}`, so an address the engine
     appends falls outside the box and is cut.
+  - The `Box` has a `key` `ref-<section>-<kind>-<n>` (distinct from the
+    `Markdown`'s) and `hover={{ backgroundColor: 'inactive' }}`: under the
+    pointer only the number lights. `inactive` is a theme key; the surface
+    applies the hover, no hook runs and nothing crosses to the mod
+    (`BoxProps.hover`, Claude Code 2.1.334). No other element carries a `hover`.
   - The row's first line is a `Box` row (`flexWrap="nowrap"`) of that
     reference `Box` and a `Text` (`wrap="truncate-end"`) holding the rest of the
     line as drawn before, cut to the width the reference leaves. Only the
@@ -305,6 +310,7 @@ none
 | Numbers are stored, never parsed from display text: `Item.number` (every kind but `phase`), `FeedEvent.number` (`issue-closed`, `merge-failed`), `Snapshot.url` | The text is cut and titled for display; a number taken from it could be a title's. Optional fields keep the stored shape (C5); a deliberate exception to session-meters' "a new field needs a new shape", since a missing field draws plain (V6) | 2026-11-30 |
 | Only the number is the link, not the row (C3) | The human's choice at the spec-acceptance gate, as asked: the number is what is clicked. The mod cannot ask whether the terminal draws OSC 8; the number is what is clicked, and a row-wide link was not chosen | 2026-11-30 |
 | No address line below a row; the engine keeps its hyperlink verdict to itself; without OSC 8 a press does not land | The human's verdict at the milestone QA gate (2026-12-02): the mod cannot learn whether Claude Code judges the terminal link-capable, and where it judges not, a plain click raises no press either, so an address line would be offered for nothing. The reference `Box` (C6) cuts the appended address instead | 2026-12-02 |
+| A `Box` hover with the `inactive` theme key lights the number | The human's verdict at the milestone QA gate (2026-12-02): the pointer on a number lights only the number. A `Markdown` is a leaf and takes no `hover`, so the reference `Box` (C6) carries it; `inactive` is a theme key, so the colour follows the person's theme | 2026-12-02 |
 | No new design artifact for the links; `docs/design/status-detail.svg` for the dialog | The links leave the drawn texts and rows unchanged (C4), so `docs/design/status-pane.svg` stays the list's design. The dialog is a new view, so its layout is drawn as a mock per `docs/design.md` | 2026-12-01 |
 
 ## Tracking
@@ -383,7 +389,7 @@ Each issue references this spec path in its body.
   rows, issue-closed and merge-failed events) is a `Markdown` keyed
   `<section>-<kind>-<n>` whose text is the bold link, the only child of a
   `Box` (`width` the reference's length, `height` 1, `overflow="hidden"`,
-  `flexShrink` 0), beside a `Text` cut to
+  `flexShrink` 0, `key` `ref-<section>-<kind>-<n>`, `hover` `{ backgroundColor: 'inactive' }`), beside a `Text` cut to
   the width left; pressing its link opens the right detail; no row `Button`
   remains (only `Refresh` and `Back`); a row without an address or number,
   phases and other events draw plain text; the milestone row keeps its bar and
@@ -412,7 +418,8 @@ Each issue references this spec path in its body.
   pane keys, `Back` returns; a click on a Milestones row lists its issues and
   one of them opens, `Back` twice returns to the list. Check
   that the reference sits inline in its row, with the rest of the row cut to the
-  width left, and that ctrl+click on a number opens GitHub. The detail needs a
+  width left, and that ctrl+click on a number opens GitHub. In the fullscreen layout, the
+  pointer on a number lights only the number. The detail needs a
   click in the fullscreen layout; a `Markdown` link's keyboard reach is not
   established (O3, O4)
 - [ ] V16. The second constitution change and both architecture changes landed
