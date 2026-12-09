@@ -8,6 +8,32 @@ Versioning and the release process are defined in [`docs/release.md`](docs/relea
 
 ## [Unreleased]
 
+## [2.7.1] - 2026-12-09
+
+### Added
+
+- **The number lights under the pointer.** In the fullscreen layout, the
+  pointer on a number in the status pane gives it a grey background (the
+  theme's `inactive` colour). The rest of the row stays as drawn. Verified on
+  Claude Code 2.1.334. (#380)
+
+### Changed
+
+- **A click on a number opens its detail; ctrl+click opens GitHub.** Each
+  number in the status pane is a Markdown link. A plain click in the
+  fullscreen layout opens the detail view, and a ctrl or alt click opens the
+  GitHub page. The row buttons and their highlight are gone, so only the
+  number is clickable, and the detail opens on a click, not on Tab and Enter.
+  (#376)
+
+### Fixed
+
+- **A row never shows an address.** Where Claude Code does not recognise a
+  terminal's hyperlink support, it wrote the full URL after the number and the
+  row wrapped. The number now sits in a box exactly its own width, so the row
+  stays one line. The number is plain text there; `FORCE_HYPERLINK=1` turns
+  the links on for a terminal that supports them. (#379)
+
 ## [2.7.0] - 2026-12-01
 
 ### Added
@@ -436,7 +462,8 @@ marker, not a reconstructed history; changes from here forward are recorded abov
 - Foundation docs (vision, constitution, architecture, prior-art, roadmap) and
   the per-project contracts (`docs/workflow.md`, `docs/design.md`).
 
-[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.7.0...HEAD
+[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.7.1...HEAD
+[2.7.1]: https://github.com/skrischer/loopkit/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/skrischer/loopkit/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/skrischer/loopkit/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/skrischer/loopkit/compare/v2.4.1...v2.5.0
