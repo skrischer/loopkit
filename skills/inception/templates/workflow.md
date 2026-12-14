@@ -206,12 +206,13 @@ dispatcher** of its milestone's issues, so there is no race to prevent and no
 `In Progress` + assignee claim. The board's `In Progress` is a status display,
 not a lock (see Status).
 
-Milestone-level parallelism = a **second orchestrator on an independent
+Milestone-level parallelism = a **second session orchestrating an independent
 milestone**. Which milestones are independent is read from the `Depends on
 milestone: #<n>` line in each milestone description (see Issue conventions):
-milestones with no edge between them run as separate orchestrators, one human
-attended per orchestrator. Single-orchestrator-per-milestone is an attended
-**convention**, not a GitHub lock — the constitution forbids claim arbitration
+milestones with no edge between them can run in parallel: one in the
+supervisor session, one in a second attended session.
+Single-orchestrator-per-milestone is an attended **convention**, not a GitHub
+lock — the constitution forbids claim arbitration
 of any kind.
 
 A `track:adhoc` issue has no milestone and so no orchestrator: the human (or the
@@ -287,11 +288,11 @@ destructive database commands).
 
 ## Loops
 
-Three attended interactive sessions, synchronized only through GitHub state — no
-headless mode, no API keys, no detached schedulers. Start each in its own
-terminal from the main checkout. `/loop` wraps only the two recurring
-queue-draining loops (plan, implement); `/loopkit:roadmap` is invoked directly,
-per idea:
+One attended interactive session supervises the loops below, synchronized only
+through GitHub state — no headless mode, no API keys, no detached schedulers.
+Start it from the main checkout. It plans in the session and runs implement's
+issues in subagents, one milestone at a time. `/loop` may wrap the plan or
+implement loop; `/loopkit:roadmap` is invoked directly, per idea:
 
 - Roadmap loop (idea sparring):
 

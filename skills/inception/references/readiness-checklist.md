@@ -10,8 +10,9 @@ produces the gap report in Step 0.
 - [ ] Bootstrap turns a fresh worktree runnable, proven by running it
 - [ ] Project board exists with `Todo` / `In Progress` / `Done`, and its
       field-ID recipe (Status field id + option ids) is recorded in the contract
-- [ ] `docs/workflow.md` complete — no placeholders left, and the template's
-      Precedence section present
+- [ ] `docs/workflow.md` complete — no placeholders left, the template's
+      Precedence section present, and its Loops intro naming one supervisor
+      session
 - [ ] Model tiers (optional) — if the project routes roles to tiers or effort,
       each role's tier is filled and its effort is filled or unset (unset =
       `inherit`; a tiers-only contract is no gap); else absent (default
@@ -26,9 +27,10 @@ produces the gap report in Step 0.
       `allow` list, and deny rules covering every hard limit in the template's
       deny list
 - [ ] `CLAUDE.md` wired (Step 9): the `@docs/vision.md` and `@docs/constitution.md`
-      imports, the on-demand list, the Autonomy grant, and a
-      `# Compact Instructions` section whose text keeps the human's in-session
-      instruction for the run
+      imports, the on-demand list, the Autonomy grant, the `## Supervisor` section
+      matching Step 9's block, and a `# Compact Instructions` section that keeps
+      the open runs and the human's standing instructions and re-derives the
+      frontier from GitHub (a missing or stale one is a gap `--here` closes)
 - [ ] Provisioning: `.env.example` complete and every value the project needs
       is provided — collect missing secrets from the user now, not mid-loop
 - [ ] Initial commit exists on the base branch. If the branch is unborn,
