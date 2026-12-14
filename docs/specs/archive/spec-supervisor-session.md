@@ -306,8 +306,8 @@ Target text:
 
 ## Prior art
 
-- [One attended supervisor session over the loops (feature: supervisor-session)](../prior-art.md#one-attended-supervisor-session-over-the-loops-feature-supervisor-session) — the relay project's evidence: one session ran plan and implement side by side, and the role lived only in compaction summaries.
-- [Native Claude Code primitives — loopkit builds on these](../prior-art.md#native-claude-code-primitives--loopkit-builds-on-these) — the session, its subagents and the always-loaded `CLAUDE.md` are the native carriers; no new mechanism.
+- [One attended supervisor session over the loops (feature: supervisor-session)](../../prior-art.md#one-attended-supervisor-session-over-the-loops-feature-supervisor-session) — the relay project's evidence: one session ran plan and implement side by side, and the role lived only in compaction summaries.
+- [Native Claude Code primitives — loopkit builds on these](../../prior-art.md#native-claude-code-primitives--loopkit-builds-on-these) — the session, its subagents and the always-loaded `CLAUDE.md` are the native carriers; no new mechanism.
 
 ## Human prerequisites
 
