@@ -249,7 +249,7 @@ none
 
 ## Tracking
 
-- Milestone: [plain-language](<milestone-url>), `Depends on milestone: #33` (supervisor-session: the issue depends on #385 and #386, whose pending `CLAUDE.md`, `needs-you.md`, implement and inception texts it edits)
+- Milestone: [plain-language](https://github.com/skrischer/loopkit/milestone/34), `Depends on milestone: #33` (supervisor-session: the issue depends on #385 and #386, whose pending `CLAUDE.md`, `needs-you.md`, implement and inception texts it edits)
 - Planned issues: created from this spec once it is merged, exactly these.
   1. feat(shared): plain-language rules for everything the human reads —
      O1, O2; `skills/shared/plain-language.md` (new),
