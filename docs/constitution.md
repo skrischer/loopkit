@@ -162,6 +162,11 @@ Each one is checkable in review.
   is the skill's own stop (`AskUserQuestion`); an ask that must outlive the
   session stays a GitHub label (`blocked:human`, `needs:planning`).
   (grep-verifiable.)
+- What a run writes to the human follows `skills/shared/plain-language.md`,
+  in the human's language: the result first, short sentences, no fact
+  dropped or added, code and `#numbers` verbatim. Every skill core points at
+  it in one identical `Language:` line; artifacts keep their English style
+  rules. (grep-verifiable.)
 - One character per foundation artifact (vision normative, constitution binding,
   prior-art descriptive, architecture structural) — no content duplicated across
   them.

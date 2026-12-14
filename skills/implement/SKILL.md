@@ -25,7 +25,7 @@ Autonomy: dispatch, implement, verify, commit, push, open PRs, run the review ga
 and merge without pausing. The one human stop is the milestone QA gate (§5). A
 parked issue does not stall the orchestrator (§4).
 
-Naming: in everything the human reads, name an issue, PR or milestone by number and short title (`#238 implement split`), and a PR also by its branch — never a bare number.
+Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.
 
 Asks: a request the run does not wait for is one `Needs you:` line per `${CLAUDE_PLUGIN_ROOT}/skills/shared/needs-you.md`.
 

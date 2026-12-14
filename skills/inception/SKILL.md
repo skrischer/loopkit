@@ -25,6 +25,8 @@ gate, present the draft and confirm via AskUserQuestion before writing the final
 file. Converse in the user's language; write all artifacts and the CLAUDE.md wiring
 in English.
 
+Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.
+
 **Brownfield = readiness check + gap closure:** with `--here` on an existing
 project, read the codebase and every existing artifact, then diff them against
 the current templates' mandatory fields (the readiness checklist). Present the
@@ -213,6 +215,8 @@ artifact):
   never starts `/loopkit:ship`; the human invokes it. An independent milestone
   runs in parallel only in a second session. A subagent this session
   dispatches is not the supervisor.
+  Between skill runs too, it writes to the human by the loopkit
+  plain-language rules the skills read.
   ```
 - Write a `# Compact Instructions` section — a few lines, a directive not a
   state dump, re-injected after a compaction: keep the supervisor's open runs

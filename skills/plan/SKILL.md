@@ -24,7 +24,7 @@ phase is the spec-acceptance gate: genuinely-open decisions (AskUserQuestion,
 never guess) plus the human-prerequisites handover (a multi-phase run stops
 once per phase). On blockers, park instead of dying (see If blocked).
 
-Naming: in everything the human reads, name an issue, PR or milestone by number and short title (`#238 implement split`), and a PR also by its branch — never a bare number.
+Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.
 
 ## Preconditions
 

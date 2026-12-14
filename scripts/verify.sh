@@ -606,23 +606,29 @@ else
   fail=1
 fi
 
-# 12. Naming-rule guard — the implement and plan cores carry one identical rule
-#     line (issues, PRs and milestones named by number and title in human-facing
-#     output). A later slimming pass must not drop it silently.
-echo "-- naming-rule guard (identical rule line in the implement and plan cores) --"
+# 12. Language-line guard — every skill core carries one identical line that
+#     points it at the shared plain-language rules, and plain-language.md carries
+#     the Naming rule as one whole line. A later slimming pass must not drop
+#     either silently.
+echo "-- language-line guard (identical Language line in every skill core; the Naming rule in plain-language.md) --"
 
-name_rule='Naming: in everything the human reads, name an issue, PR or milestone by number and short title (`#238 implement split`), and a PR also by its branch — never a bare number.'
-name_fail=0
-for s in implement plan; do
-  if ! grep -qxF -e "$name_rule" -- "skills/$s/SKILL.md"; then
-    echo "  skills/$s/SKILL.md lacks the naming rule line (exact text, own line)."
-    name_fail=1
+lang_line='Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.'
+name_line='Name an issue, PR or milestone by number and short title (`#238 implement split`), and a PR also by its branch — never a bare number.'
+lang_fail=0
+for s in implement plan roadmap ship inception design; do
+  if ! grep -qxF -e "$lang_line" -- "skills/$s/SKILL.md"; then
+    echo "  skills/$s/SKILL.md lacks the Language line (exact text, own line)."
+    lang_fail=1
   fi
 done
-if [ "$name_fail" -eq 0 ]; then
-  echo "  naming-rule guard: OK"
+if ! grep -qxF -e "$name_line" -- skills/shared/plain-language.md; then
+  echo "  skills/shared/plain-language.md lacks the Naming rule line (exact text, own line)."
+  lang_fail=1
+fi
+if [ "$lang_fail" -eq 0 ]; then
+  echo "  language-line guard: OK"
 else
-  echo "  naming-rule guard: FAILED"
+  echo "  language-line guard: FAILED"
   fail=1
 fi
 
