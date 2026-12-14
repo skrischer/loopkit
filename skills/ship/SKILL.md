@@ -33,6 +33,8 @@ plan/implement gate (the two gates stay spec-acceptance and milestone-QA). A
 distinct `--dry-run` mode computes the version + changelog and previews the
 `gh release create` without publishing (for QA and pre-flight review).
 
+Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.
+
 Proportional. `/ship` is optional — a one-line change needs no release. A
 release is cut when the human wants to publish (a milestone close is a natural
 moment) and covers everything merged since the last tag, decoupled from any

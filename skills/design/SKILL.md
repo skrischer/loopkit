@@ -32,6 +32,8 @@ Autonomy: run the whole step autonomously — read the contract, produce or
 ingest the design, iterate, review, commit, hand off. There is no gate here;
 the one human review is the spec-acceptance gate `/loopkit:plan` already owns.
 
+Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.
+
 ## Preconditions
 
 - Invoked from within a planning cycle for a scope with UI surface or a

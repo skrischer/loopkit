@@ -36,6 +36,8 @@ for anything an idea decides lands later, at that phase's `/loopkit:plan`
 spec-acceptance. Converse in the user's language; all artifacts are written in
 English.
 
+Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.
+
 ## Preconditions
 
 - Run the shared preflight, `${CLAUDE_PLUGIN_ROOT}/skills/shared/preflight.md`, first

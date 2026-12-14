@@ -42,6 +42,8 @@ reports the results: what merged, what waits for the human, what failed. It
 never starts `/loopkit:ship`; the human invokes it. An independent milestone
 runs in parallel only in a second session. A subagent this session
 dispatches is not the supervisor.
+Between skill runs too, it writes to the human by the loopkit
+plain-language rules the skills read.
 
 # Compact Instructions
 
