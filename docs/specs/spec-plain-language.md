@@ -255,6 +255,7 @@ none
      O1, O2; `skills/shared/plain-language.md` (new),
      `skills/{implement,plan,roadmap,ship,inception,design}/SKILL.md`,
      `scripts/verify.sh`, `skills/shared/needs-you.md`, `CLAUDE.md`,
+     `skills/inception/references/readiness-checklist.md` (if C5 needs it),
      `docs/constitution.md`, `docs/architecture.md`; Depends on: #385
      (`CLAUDE.md`, `needs-you.md`, the implement core), #386 (the inception
      core and its Step 9 block). Acceptance: V1, V2, V3, V4, V5, V6.
@@ -279,7 +280,8 @@ Each issue references this spec path in its body.
   nothing (O1, C4):
   `git grep -n -e "Naming rule says" -e "per the Naming rule is" -- skills/`
 - [ ] V6. loopkit's `CLAUDE.md` and inception's Step 9 block both end their
-  `## Supervisor` section with C5's sentence (O2, C5)
+  `## Supervisor` section with C5's sentence, and the readiness checklist's
+  `CLAUDE.md` item compares the section with Step 9's block (O2, C5)
 - [ ] V7. The QA gate, on the merged plugin. Start a fresh session from the
   main checkout with `claude --plugin-dir <loopkit main checkout>`, so the
   skills come from the merged code and not from the installed release. In
