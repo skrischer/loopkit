@@ -179,6 +179,8 @@ not as a pattern to copy.
 
 ## Native Claude Code primitives — loopkit builds on these
 
+Also feeds: (feature: supervisor-session)
+
 ### Claude Code `/plan`, `/loop`, `/batch`
 
 - Path: https://code.claude.com/docs/en/commands
@@ -1339,6 +1341,8 @@ model-tier-slots)" above. Internal evidence: docs/feedback/2026-10-27-claude5-au
 
 ## Non-blocking asks to the human — one deterministic marker (feature: ask-marker)
 
+Also feeds: (feature: plain-language)
+
 The orchestrator asks the human things that do not stop the run — "type
 `/loopkit:ship`", "may I merge this PR?", "plan phase 4 now?" — in plain prose,
 then keeps working on notification-triggered turns, and the ask scrolls away.
@@ -1780,3 +1784,113 @@ round-limited agent review with blocking classes (feature: review-bound)" above.
 - Notes: ADOPT — size a phase by its count of independently completable units
   (its issues), and split it when it is too big. AVOID — a time measure:
   loopkit carries no estimates.
+
+## One attended supervisor session over the loops (feature: supervisor-session)
+
+loopkit documents one session per loop: a plan session, and one orchestrator
+session per milestone. In practice the human runs one session as the
+supervisor. It runs `/loopkit:plan`, `/loopkit:implement` and `/loopkit:ship`,
+stops at the two gates and reports the results.
+
+### loopkit dogfooding finding (the relay project) — the originating evidence
+
+- Path: the relay project's orchestrator session transcript (2026-11-02 to
+  2026-12-14), read on 2026-12-14 (scripts outside the repo, discarded)
+- License: n/a (internal evidence)
+- Verdict: reference-only — one session made 45 loopkit skill calls:
+  `/loopkit:plan` 22, `/loopkit:implement` 19, `/loopkit:roadmap` 2 and
+  `/loopkit:design` 2. It also spawned 583 subagents (implementers, reviewers,
+  fixers). Twice it started `/loopkit:implement` and `/loopkit:plan` within
+  seconds of each other (2026-11-09, 2026-11-23). The implement run's issues
+  ran in background subagents while the plan ran in the session, and the two
+  did not collide. The role ("loopkit supervisor and orchestrator over
+  `/loopkit:implement` and `/loopkit:plan`") and the human's standing grants
+  lived only in the compaction summaries. The grants were: converse in the
+  human's language with English artifacts; name every number with a short
+  label; give recommendations, not option lists; give a short status line on
+  a "not heard from you" notice; run at most two implementers.
+- Date: 2026-12-14
+- Notes: ADOPT:
+  - one session as the documented default;
+  - the role and the standing grants in an always-loaded place (the project's
+    `CLAUDE.md`), so that they survive a compaction.
+
+  AVOID:
+  - a new skill to carry the role: it needs a re-invocation, and the
+    always-loaded `CLAUDE.md` is the native carrier;
+  - one session per loop as the documented default.
+
+## Plain-language output — ASD-STE100's structural rules for agent replies (feature: plain-language)
+
+A gate report or a status message is the human's main view of a loopkit run.
+Long, hedged and heavily formatted replies add comprehension debt. In 2026
+several Claude skills took the aerospace controlled language ASD-STE100
+(Simplified Technical English) to simplify LLM output.
+
+### ASD-STE100 Simplified Technical English, Issue 9 (the standard)
+
+- Path: https://asd-ste100.org/about_STE.html
+- License: © and trademark of ASD, Brussels. Free to request; no
+  reproduction without the written authority of ASD, outside the categories
+  the standard lists.
+- Verdict: reference-only — a controlled language: writing rules plus a
+  dictionary of approved words. Issue 9 (2025-01-15) made it an
+  international standard. Sentence limits: 20 words in procedures, 25 in
+  descriptive text (summaries disagree on the descriptive limit). Active voice
+  in procedures, and as much as possible elsewhere.
+- Date: 2026-12-14
+- Notes: ADOPT — the structural rules that hold in any language, in our own
+  words: one instruction per sentence, short sentences, active voice, the
+  condition before the action, one word for one meaning, a list for steps.
+  AVOID — the dictionary and the English-only rules (phrasal verbs,
+  articles), copying the standard's text, and claiming STE compliance.
+
+### ASD white paper — ASD-STE100 and artificial intelligence (first-party)
+
+- Path: https://www.asd-europe.org/news-media/news-events/news/white-paper-asd-ste100-and-artificial-intelligence/
+- License: n/a (position paper; news item read, the paper itself not)
+- Verdict: reference-only — benefits: faster drafting, terminology consistency,
+  automated compliance checks. Risks: variable factual accuracy, loss of
+  terminology control, limited traceability of sources. It recommends
+  supportive use only.
+- Date: 2026-12-14
+- Notes: ADOPT — its risks as the rule's guards (no fact lost, terms kept).
+  AVOID — treating STE-shaped output as reviewed.
+
+### SimpleEnglish — STE-based Claude Code plugin (AminBlg)
+
+- Path: https://github.com/AminBlg/SimpleEnglish (README.md, v2.1.2)
+- License: MIT
+- Verdict: reference-only — a skill, a session hook and an output style. Its
+  rules for chat replies: the first sentence answers, no bold, no em-dashes,
+  define a term in a few words. Its rules for documents: the 20/25-word
+  limits, the condition before the command, active voice, one word for one
+  meaning. Reported on claude-sonnet-4-6 over 16 replies:
+  - visible defects fell from 218 to 11;
+  - words per reply fell from 216 to 146.
+
+  Its own audit says these evals "measure rule obedience, not what a reader
+  sees". English only.
+- Date: 2026-12-14
+- Notes: ADOPT — the result first; define a term in a few words. AVOID — a
+  session-wide output style, which changes every reply, outside loopkit too;
+  the English-only rules.
+
+### asd-ste100-skill (danyuchn) and its independent review
+
+- Path: https://github.com/danyuchn/asd-ste100-skill (SKILL.md, v0.4.1);
+  review: https://andrew.ooo/posts/asd-ste100-skill-review-simplified-technical-english-for-agents/
+- License: MIT
+- Verdict: reference-only — a skill that starts on a trigger, for text an
+  agent must parse. It keeps modality ("confidence is content") and never
+  adds a fact the source did not state. The review cites a test on four code
+  explanations:
+  - Claude's sentences fell from 16.3–19.6 words to 8.1–10.7;
+  - the facts kept (of 24) fell from 23 with no style, to 21 with "Simple
+    Technical English" and 14 with "ASD-STE100".
+
+  The strict standard pushed the model to explain domain terms away.
+- Date: 2026-12-14
+- Notes: ADOPT — two guards: drop no fact and add none; keep a hedge that
+  carries confidence. AVOID — the strict mode with dictionary discipline,
+  where the facts were lost.
