@@ -63,15 +63,20 @@
    on the spec branch) -> in-session review ->
    **spec-acceptance gate (human, reviews the design too)** -> milestone +
    roadmap link (+ a foundation-doc change that lands with the spec PR) on the
-   spec branch -> merge -> issues with two-level `depends-on`.
-4. **Implement cycle (orchestrator):** human points it at one milestone -> read
+   spec branch -> merge -> issues with two-level `depends-on` -> the session
+   goes on to the implement cycle on the new milestone.
+4. **Implement cycle (orchestrator):** started on the milestone whose spec the
+   human just accepted, or pointed at one by the human -> read
    spec + issues -> compute the issue DAG -> fan out in-session subagents along
    the frontier (each: worktree -> implement, applying a ratified foundation-doc
    change verbatim when the issue carries one -> Verify -> review -> merge, or
    `pr-open` -> the orchestrator reviews and merges) ->
    board mirrors status -> **milestone-QA gate (human)** -> archive spec + close
    milestone.
-5. **Milestone parallelization:** a second orchestrator on an independent
+5. **Supervisor session:** one attended session runs the cycles above — the
+   plan cycle in the session, the implement cycle's issues in subagents — one
+   milestone at a time, stops at the two human gates and reports the results.
+   Milestone parallelization: a second session orchestrates an independent
    milestone (chosen via milestone-level `depends-on`); sync only through GitHub.
 6. **Ad-hoc fast-lane:** a bug/QoL change -> `track:adhoc` issue (no
    spec/milestone) -> implement directly -> PR -> merge.

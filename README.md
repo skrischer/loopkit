@@ -34,15 +34,23 @@ milestones, and a project board as the mandatory state machine.
 
 ## The loop model
 
-Attended interactive Claude Code sessions (subscription auth — no headless
-mode, no API keys, no detached schedulers), synchronized only through GitHub:
+One attended interactive Claude Code session supervises the loops
+(subscription auth — no headless mode, no API keys, no detached
+schedulers), synchronized only through GitHub. Name the phases to plan;
+the session does the rest and reports the results:
 
 ```
-/loop /loopkit:plan <phase...>        # producer: roadmap phase -> accepted spec + milestone -> issues
-/loop /loopkit:implement <milestone>  # orchestrator: one milestone's issue DAG -> merged PRs -> QA gate
+/loopkit:plan <phase...>          # plan: roadmap phase -> accepted spec + milestone -> issues
+/loopkit:implement <milestone>    # implement: one milestone's issue DAG -> merged PRs -> QA gate
 ```
 
-Independent milestones run as separate orchestrators, one session each.
+The session plans in the session and runs each milestone's issues in
+subagents, so planning the next phase and implementing the last one run
+side by side. Once you accept a spec at its gate, the session goes on to
+implement its milestone. It stops at the two human gates and starts
+`/loopkit:ship` only when you invoke it. An independent milestone can run
+in parallel in a second session. The project's `CLAUDE.md` carries this
+supervisor role, so it survives a compaction.
 
 The exact loop prompts live in each project's `docs/workflow.md` (Loops
 section). Machine gates run per PR (single Verify command + agent review);

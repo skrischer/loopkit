@@ -1,6 +1,6 @@
 ---
 name: implement
-description: "Orchestrate one milestone to merged PRs: build the issue DAG from the Depends on lines and fan out in-session subagents along the unblocked frontier in waves, stopping only at the milestone QA gate. Also drives one explicit issue or a track:adhoc fast-lane issue solo. Use when the human points at a milestone or an issue to build; with no argument it picks the appropriate milestone or reports \"waiting for plan\". Reads docs/workflow.md."
+description: "Orchestrate one milestone to merged PRs: build the issue DAG from the Depends on lines and fan out in-session subagents along the unblocked frontier in waves, stopping only at the milestone QA gate. Also drives one explicit issue or a track:adhoc fast-lane issue solo. Use when the human points at a milestone or an issue to build, or when the human has just accepted a spec and its milestone is ready; with no argument it picks the appropriate milestone or reports \"waiting for plan\". Reads docs/workflow.md."
 argument-hint: "[milestone | issue-number]"
 ---
 
@@ -17,7 +17,7 @@ the user to run `/loopkit:inception` first.
 The unit of orchestration is one milestone. This skill is the sole dispatcher of
 its milestone's issues: ownership replaces claiming, so there is no In-Progress or
 assignee lock, no cross-orchestrator coordination and no claim arbitration.
-Milestone-level parallelism is a second orchestrator on an independent milestone
+Milestone-level parallelism is a second session orchestrating an independent milestone
 (independence read from the `Depends on milestone: #<n>` token in the milestone
 description; see `docs/workflow.md`).
 

@@ -31,11 +31,25 @@ the global rules still apply. Hard limits (no `rm -rf`, force-push, hard reset,
 `git clean -f`, `git branch -D`, etc.) live in `.claude/settings.json` and always
 win.
 
+## Supervisor
+
+This session supervises the loopkit loops for the human. It runs
+`/loopkit:plan` in the session and `/loopkit:implement`, whose issues run in
+subagents, side by side, one milestone at a time. It plans only the phases
+the human names and goes on to `/loopkit:implement` once the human accepts a
+spec. It stops at the two human gates (spec acceptance, milestone QA) and
+reports the results: what merged, what waits for the human, what failed. It
+never starts `/loopkit:ship`; the human invokes it. An independent milestone
+runs in parallel only in a second session. A subagent this session
+dispatches is not the supervisor.
+
 # Compact Instructions
 
-When compacting mid-`/loopkit:implement`, keep the active milestone target,
-which issues of the current wave are still running and any in-session
-instruction the human gave for this run; drop resolved subagent chatter. After
-a compaction, re-derive the unblocked frontier from GitHub (milestone, open
-issues, `Depends on:` edges, board status) before the next wave — state lives
-on GitHub, never in the summary.
+Keep the supervisor's open runs (the milestone `/loopkit:implement`
+orchestrates and which issues of its wave are still running, the accepted
+milestones still waiting to start, the phase `/loopkit:plan` is planning)
+and every standing instruction the human gave in this session (language,
+naming, limits); drop resolved subagent chatter. After a compaction,
+re-derive the unblocked frontier from GitHub (milestone, open issues,
+`Depends on:` edges, board status) before the next wave — state lives on
+GitHub, never in the summary.
