@@ -67,7 +67,7 @@ Role -> model tier and effort for the native subagent selection the loops fan
 out with (default `inherit` when a role's tier or effort is unset — the skills
 then pass nothing):
 
-- orchestrator: `opus`, effort `inherit` — top tier (the milestone session's
+- orchestrator: `opus`, effort `inherit` — top tier (the supervisor session's
   model and effort, set when the human starts it).
 - implementer: `sonnet`, effort `inherit` — the cheaper per-issue tier.
 - reviewer: `opus`, effort `high` — top tier. A PR diff touching nothing but
@@ -199,9 +199,11 @@ force-push, hard reset).
 
 ## Loops
 
-Four attended interactive sessions, synchronized only through GitHub state — no
-headless mode, no API keys, no detached schedulers. Start each in its own
-terminal from the main checkout.
+One attended interactive session supervises the loops below, synchronized
+only through GitHub state — no headless mode, no API keys, no detached
+schedulers. Start it from the main checkout. It plans in the session and
+runs implement's issues in subagents, one milestone at a time; a second
+session may orchestrate an independent milestone in parallel.
 
 - Roadmap loop (idea sparring):
 
@@ -229,8 +231,8 @@ terminal from the main checkout.
   ```
   /loopkit:implement <milestone> — orchestrate one milestone: plan the issue
   DAG and fan out in-session subagents along the unblocked frontier to merged
-  PRs; stop at the milestone-QA gate. Parallelize milestones with a second
-  orchestrator on an independent milestone. Ceiling: 10 iterations; stop when
+  PRs; stop at the milestone-QA gate. A second
+  session may orchestrate an independent milestone in parallel. Ceiling: 10 iterations; stop when
   the same failure repeats twice.
   ```
 
@@ -249,7 +251,7 @@ terminal from the main checkout.
   never grind.
 - Iteration ceiling default: 10 per loop run.
 
-**Usage:** seed phases with `/loopkit:roadmap <idea>`, plan one or many with
-`/loopkit:plan <phase[, phase...]>`, then orchestrate each milestone with
-`/loopkit:implement <milestone>`. Run independent milestones as separate
-orchestrators.
+**Usage:** seed phases with `/loopkit:roadmap <idea>` and plan one or
+many with `/loopkit:plan <phase[, phase...]>`; the session goes on to
+implement each milestone once you accept its spec. An independent
+milestone can run in parallel in a second session.

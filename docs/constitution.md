@@ -67,8 +67,10 @@ Each one is checkable in review.
 - **Hierarchical orchestration, not claiming.** `/implement` orchestrates
   exactly one milestone: it plans the issue dependency chain and fans out
   in-session subagents along the unblocked frontier. As the sole dispatcher it
-  needs no claiming. Milestone-level parallelism = a second orchestrator on an
-  independent milestone. Ownership replaces claiming at both levels.
+  needs no claiming. One attended session supervises the loops and
+  orchestrates one milestone at a time; milestone-level parallelism = a second
+  session orchestrating an independent milestone. Ownership replaces claiming
+  at both levels.
 - **Reuse native primitives where they fit.** Skills fan out and review with
   in-session subagents (the Agent tool) and repeat under the human's `/loop`. A
   hand-rolled mechanism names the native gap it fills: worktrees are plain

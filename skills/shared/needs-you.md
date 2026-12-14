@@ -20,16 +20,19 @@
 - **The run does not wait, and the ask lives in this session.** One
   `Needs you:` line. Only two kinds qualify:
   - a command or action only the human may take:
-    - the next skill run: `/loopkit:implement <milestone>` after a spec
-      merges, `/loopkit:plan <phase>` after a seed, `/loopkit:ship` after a
-      `--dry-run`;
+    - the next skill run the session must not start itself:
+      `/loopkit:plan <phase>` after a seed,
+      `/loopkit:implement <milestone>` on a milestone the human has not just
+      accepted (an already-planned milestone, inception's `--here` close-out),
+      `/loopkit:ship` after a `--dry-run`;
     - `/model` or `/effort`;
     - interrupting in-flight subagents;
   - an optional choice the run goes on without, with the default it takes.
     It is never a spec or design decision; that is `needs:planning`.
 - **Not an ask:**
-  - permission the contract already grants (a merge, a push, a release on the
-    `/loopkit:ship` invocation): act;
+  - permission already granted (a merge or a push by the contract, a release by
+    the `/loopkit:ship` invocation, `/loopkit:implement` on a milestone whose
+    spec the human just accepted, by that acceptance): act;
   - a hint whose window closes before the human could act (the wave-boundary
     `/compact` point), and a status line (the loop's idle line): both are
     progress output;

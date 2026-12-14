@@ -77,9 +77,10 @@ stay the engineer; the loop does the typing.
   per-project `docs/release.md` contract, human-invoked and tool-agnostic, with
   no CI bot or scheduler; optional and proportional (a one-liner needs none).
 - GitHub issues, milestones, and the Project board as the sole durable state.
-- The attended producer/orchestrator model: producer `/plan` + per-milestone
-  orchestrator `/implement` that fans out in-session subagents along the issue
-  frontier; independent milestones run as independent orchestrators.
+- The attended supervisor model: one session supervises the loops — producer
+  `/plan` in the session, per-milestone orchestrator `/implement` fanning out
+  in-session subagents along the issue frontier; an independent milestone may
+  run in a second session.
 - Guardrails: the Verify gate, in-session agent review, bounded retry, and human
   gates at spec-acceptance and milestone-QA.
 - Dependency representation at milestone and issue level — the unblocked
