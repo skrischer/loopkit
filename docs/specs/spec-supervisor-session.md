@@ -320,7 +320,7 @@ none
 | Track: full-spec | The change edits the vision, the constitution and the architecture, and a foundation-doc edit belongs to planning | 2026-12-14 |
 | No new skill: the role lives in the project's always-loaded `CLAUDE.md` | The human's preference at the roadmap sparring (2026-12-14). Claude Code re-loads `CLAUDE.md` after a compaction; a skill needs an invocation and a re-invocation. In the relay project the role lived only in compaction summaries | 2026-12-14 |
 | One milestone orchestrated per session at a time; a second milestone in parallel runs in a second session | Implement keeps its frontier, waves and review rounds in the session's context. The relay evidence shows planning beside one implement run, never two milestones' waves in one context. The constitution keeps `/implement` to exactly one milestone | 2026-12-14 |
-| OPEN — Once the human accepts a spec, does the session go on to `/loopkit:implement` on its milestone by itself (C5)? Proposed: yes, the acceptance authorizes it; `/loopkit:ship` stays human-invoked. A "no" removes O2, C5, C6's changes, the flow 3 and 4 changes, C1's "and goes on to `/loopkit:implement` once the human accepts a spec", C2's "the accepted milestones still waiting to start", the README's "Once you accept a spec at its gate, …" sentence, the Usage's "the session goes on to implement each milestone once you accept its spec", the implement description change, V5 and V8's implement clause | resolved at the spec-acceptance gate | — |
+| Once the human accepts a spec, the session goes on to `/loopkit:implement` on its milestone by itself (C5); `/loopkit:ship` stays human-invoked | The human's answer at the spec-acceptance gate (2026-12-14), as proposed: the acceptance authorizes the implement run | 2026-12-14 |
 | The implement run a spec acceptance starts is no scheduler | It starts in the attended session as the direct answer to the human's acceptance at the gate, with no timer and no `CronCreate`, `ScheduleWakeup` or `RemoteTrigger`; every later gate still stops for the human. It reads like the `/loopkit:ship` invocation that authorizes its publish | 2026-12-14 |
 | A milestone the human did not just accept still waits for the human's `/loopkit:implement` | Plan's already-covered case and inception's `--here` close-out name a milestone nobody accepted in this session; starting it would be a run the human did not name (C6, C7) | 2026-12-14 |
 | The supervisor never plans an unnamed phase and never starts `/loopkit:ship` | The roadmap carries no focus marker and the human passes the scope (constitution). The ship phase is human-invoked. A run started without the human is a scheduler | 2026-12-14 |
@@ -330,7 +330,7 @@ none
 
 ## Tracking
 
-- Milestone: [supervisor-session](<milestone-url>)
+- Milestone: [supervisor-session](https://github.com/skrischer/loopkit/milestone/33), `Depends on milestone: none`
 - Planned issues: created from this spec once it is merged, exactly these.
   1. feat(supervisor): one session supervises the loops and goes on to
      implement an accepted spec — O1, O2; `CLAUDE.md`, `README.md`,
