@@ -69,7 +69,9 @@ moved to `docs/specs/archive/`.
 
   These rules restate the structural writing rules of ASD-STE100 Simplified
   Technical English in loopkit's own words. They hold in any language: apply
-  them in the language the human converses in. Artifacts (specs, issues, PRs,
+  them in the language the human converses in, which is the language of the
+  human's last own message (English while the human has typed only
+  commands). Artifacts (specs, issues, PRs,
   commits, the changelog) keep their own English style rules. A subagent's
   prompt or report is not text to the human.
 
@@ -163,7 +165,11 @@ moved to `docs/specs/archive/`.
   ```
 
   It goes into both copies: loopkit's `CLAUDE.md` and the fenced block in
-  inception's Step 9. The sentence names no path (Prior decisions).
+  inception's Step 9. The sentence names no path (Prior decisions). The
+  readiness checklist's `CLAUDE.md` item must compare the Supervisor section
+  with Step 9's block, so `--here` adds this sentence to a project wired
+  before it. The issue checks that item and, if it names any other text,
+  edits it to name Step 9's block.
 - C6. No new skill, hook, output style or dependency. The reference copies no
   text of the standard and claims no conformance to it.
 
@@ -217,6 +223,7 @@ Target text:
 ## Prior art
 
 - [Plain-language output — ASD-STE100's structural rules for agent replies (feature: plain-language)](../prior-art.md#plain-language-output--asd-ste100s-structural-rules-for-agent-replies-feature-plain-language) — the structural rules adopted in our own words; the two guards come from the measured fact loss (23 → 14 of 24 facts under a strict "ASD-STE100" instruction); the dictionary, the English-only rules and a session-wide output style are avoided.
+- [One attended supervisor session over the loops (feature: supervisor-session)](../prior-art.md#one-attended-supervisor-session-over-the-loops-feature-supervisor-session) — the relay project's standing grants: recommendations, not option lists, and a short status line.
 - [Non-blocking asks to the human — one deterministic marker (feature: ask-marker)](../prior-art.md#non-blocking-asks-to-the-human--one-deterministic-marker-feature-ask-marker) — the precedent for one shared reference every skill points at; the `Needs you: ` marker stays English.
 
 ## Human prerequisites
@@ -229,18 +236,20 @@ none
 |---|---|---|
 | One shared reference, not a section in each skill or in `CLAUDE.md` | The constitution puts shared toolkit method in `skills/shared/` and forbids duplication across the skills; `needs-you.md` is the precedent | 2026-12-14 |
 | The Naming rule moves into the reference; the `Language:` line takes the `Naming:` line's place in plan and implement | Plan's body is 12,799 bytes and implement's is 12,800 once #385 lands, against guard 11's limit of 12,800. The 166-byte `Language:` line replaces the 174-byte `Naming:` line, so both shrink by 8 bytes. All six skills then share one Naming rule, not two copies in two cores | 2026-12-14 |
+| Inception's body stays under the limit | It is 11,529 bytes today. #386's Supervisor block, the `Language:` line and C5's sentence bring it to about 12,400 bytes, under guard 11's 12,800 | 2026-12-14 |
 | Guard 12 is rewritten, not dropped | It exists so that a slimming pass cannot drop a human-facing rule silently. The same reason now holds for the `Language:` line in all six cores | 2026-12-14 |
 | The Supervisor sentence names the rules, not a path | A project's `CLAUDE.md` gets no `${CLAUDE_PLUGIN_ROOT}` substitution, and the constitution forbids a repo-relative plugin path. The skill runs read the reference | 2026-12-14 |
 | The rules are paraphrased and claim no conformance | ASD's copyright forbids reproduction without its written authority. The dictionary is English-only, and the strict mode lost facts (prior art) | 2026-12-14 |
 | Two guards: no fact dropped or added, a confidence hedge kept | They answer the measured fact loss and the ASD white paper's accuracy risk (prior art) | 2026-12-14 |
-| Two relay grants join the rules: a recommendation instead of a list of equal options, and a status line of one or two sentences | The relay project's human gave both as standing instructions in its session; they are communication rules, not project specifics | 2026-12-14 |
+| Two relay grants join the rules: a recommendation instead of a list of equal options, and a status line of one or two sentences | The relay project's human gave both as standing instructions in its session (prior art); they are communication rules, not project specifics. The relay grant covered the status line on a "not heard from you" notice; the rule covers every status line, on purpose | 2026-12-14 |
+| No session-wide output style | Claude Code's output style is the native carrier for reply style, but it is session-wide: it changes every reply, outside loopkit too, and the human picks it. The rules must hold only for what a loopkit run writes, so they live in a reference the skills read (prior art: SimpleEnglish AVOID) | 2026-12-14 |
 | The language stays the human's; the rules are language-agnostic | The human asked for rules that hold in English, German or any other language; inception and roadmap keep their "Converse in the user's language" sentence | 2026-12-14 |
 | One issue | The reference, the six pointers, the guard and the Supervisor sentence must land together. A pointer without its file fails guard 9, and a Supervisor sentence without the rules names nothing | 2026-12-14 |
 | A core that would exceed guard 11's limit moves non-gate text to its `references/` | Guard 11's own rule. A STOP gate never moves | 2026-12-14 |
 
 ## Tracking
 
-- Milestone: [plain-language](<milestone-url>), `Depends on milestone: #33` (supervisor-session: this spec edits its pending `## Supervisor` text, its `needs-you.md` change and the implement and inception cores it changes)
+- Milestone: [plain-language](<milestone-url>), `Depends on milestone: #33` (supervisor-session: the issue depends on #385 and #386, whose pending `CLAUDE.md`, `needs-you.md`, implement and inception texts it edits)
 - Planned issues: created from this spec once it is merged, exactly these.
   1. feat(shared): plain-language rules for everything the human reads —
      O1, O2; `skills/shared/plain-language.md` (new),
@@ -251,26 +260,37 @@ none
      core and its Step 9 block). Acceptance: V1, V2, V3, V4, V5, V6.
 - QA gate: V7.
 
+Every Verification item sits on at least one line.
+
+Each issue references this spec path in its body.
+
 ## Verification
 
-- [ ] V1. Verify passes, the language-line guard included (C3, C6)
+- [ ] V1. Verify passes, the language-line guard included (C3)
 - [ ] V2. Both Foundation-doc changes landed verbatim (O1)
 - [ ] V3. `skills/shared/plain-language.md` holds C1's text verbatim
   (O1, C1)
-- [ ] V4. Each of the six cores holds C2's line in the place C2 names, and
-  this command prints nothing (O1, C2, C3):
+- [ ] V4. Each of the six cores holds C2's line in the place C2 names. The
+  guard's output reads as C3 says, and a trial run with the line removed
+  from one core fails it, naming that file. This command prints nothing
+  (O1, C2, C3):
   `git grep -n -e "^Naming:" -e "name_rule" -- skills/ scripts/`
 - [ ] V5. `needs-you.md` holds C4's two texts, and this command prints
   nothing (O1, C4):
   `git grep -n -e "Naming rule says" -e "per the Naming rule is" -- skills/`
 - [ ] V6. loopkit's `CLAUDE.md` and inception's Step 9 block both end their
   `## Supervisor` section with C5's sentence (O2, C5)
-- [ ] V7. The QA gate. The human reads this milestone's gate report and one
-  status line, in the human's language. Each puts the result first, uses
-  short active sentences, and names every issue and PR per the Naming rule.
-  The report keeps every fact the merged PRs record. A review of the
-  milestone's diff finds no copied text of the standard, no conformance
-  claim, and no new skill, hook, output style or dependency (O1, O2, C1, C6)
+- [ ] V7. The QA gate, on the merged plugin. Start a fresh session from the
+  main checkout with `claude --plugin-dir <loopkit main checkout>`, so the
+  skills come from the merged code and not from the installed release. In
+  the human's language, run `/loopkit:plan` with no argument and
+  `/loopkit:ship --dry-run`. Then, outside a skill run, ask "what is waiting
+  for me?" (O2). Each reply puts the result first and uses short active
+  sentences. It names every issue, PR and milestone per the Naming rule and
+  keeps every fact GitHub shows for them. In a choice, the recommended
+  option comes first. A review of the milestone's diff finds no copied text
+  of the standard, no conformance claim, and no new skill, hook, output
+  style or dependency (O1, O2, C1, C6)
 
 ## Risks and mitigations
 
@@ -278,6 +298,8 @@ none
 |---|---|
 | Before the first skill run of a session, the supervisor has not read the rules | The supervisor's work is skill runs; the first plan or implement run reads the reference. The Supervisor sentence names the rules for the time between runs |
 | A compaction drops the reference text from the context | C2's line, in the core that Claude Code re-attaches after a compaction, says to Read the reference again |
+| A compaction between skill runs drops the rules, and the Supervisor sentence names no path | The next skill run's `Language:` line restores them. Nothing else is relied on |
+| This milestone's own orchestrator runs on the installed release, so its reports do not show the change | V7 loads the merged plugin with `--plugin-dir`. The loops get the rules after `/loopkit:ship` and a plugin update |
 | Short sentences push a summary to drop facts | The no-fact-lost guard wins over every structure rule (C1) |
 | Implement's body sits at the size limit after #385 | C2's line is 8 bytes shorter than the `Naming:` line it replaces, and Verify's guard 11 catches an overflow |
 
@@ -287,3 +309,9 @@ Implementation choices only. An implementation choice is a choice the spec
 leaves to the implementer on purpose (a latitude it grants, or a construction
 technique the spec and code leave free) that a later change must keep. Claude
 Code adds an entry here pre-merge, on the issue branch.
+
+Not entries — they go in the commit or PR body: test helpers, waits and
+timeouts, initial file contents, review-fix records, and anything the code or
+its tests already state. A design fork, a choice that changes the spec's
+design, is not an entry either: it escalates `needs:planning`, and the re-plan
+records its answer as a Prior decisions row.
