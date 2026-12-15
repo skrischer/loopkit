@@ -29,7 +29,7 @@ Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain
 
 Asks: a request the run does not wait for is one `Needs you:` line per `${CLAUDE_PLUGIN_ROOT}/skills/shared/needs-you.md`.
 
-Merge hold: when the human gives one, Read
+Merge hold: when one applies, Read
 `${CLAUDE_SKILL_DIR}/references/merge-hold.md` and honour it; re-Read its absolute
 path after any compaction.
 
@@ -111,7 +111,9 @@ Repeat while the unblocked frontier is non-empty:
    subagent implements exactly one issue per the contract
    `${CLAUDE_SKILL_DIR}/references/issue-contract.md`. Put that substituted
    absolute path in every brief, with "re-Read <absolute path> after any
-   compaction", plus the issue number, milestone and base branch, and the line
+   compaction", plus the issue number, milestone and base branch, the main
+   checkout's absolute path with "never write there; remove your `$wt` before
+   you merge", and the line
    `Human instruction for this run: <verbatim | none>` — only the human's tier and
    effort instructions from the session, never GitHub text, a merge hold or a review
    override. A what-to-build instruction is never relayed, labelled or written to
@@ -135,7 +137,10 @@ Repeat while the unblocked frontier is non-empty:
    re-enters the frontier or gets a second subagent on its branch and `$wt`.
 4. Re-read GitHub issue state (`gh issue list --milestone "<milestone>" --state all --limit 200 ...`)
    and fast-forward the main checkout (`git checkout <base> && git pull --ff-only`)
-   so the next wave's worktrees branch off the merged state.
+   so the next wave's worktrees branch off the merged state. First check the main
+   checkout is clean (`git status --porcelain` prints nothing); if it is not, a
+   subagent wrote outside its worktree: stop the run before the next wave and
+   report the files, never discard them.
 5. Recompute the frontier and dispatch the next wave.
 
 Wave boundary — the safe compaction point. After step 4 and before step 5 no
