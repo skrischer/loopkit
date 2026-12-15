@@ -10,9 +10,10 @@ produces the gap report in Step 0.
 - [ ] Bootstrap turns a fresh worktree runnable, proven by running it
 - [ ] Project board exists with `Todo` / `In Progress` / `Done`, and its
       field-ID recipe (Status field id + option ids) is recorded in the contract
-- [ ] `docs/workflow.md` complete — no placeholders left, the template's
-      Precedence section present, and its Loops intro naming one supervisor
-      session
+- [ ] `docs/workflow.md` complete — no placeholders left, its Precedence
+      section matching the template's, and its Loops intro naming one
+      supervisor session. A missing or stale Precedence section is a gap
+      `--here` closes.
 - [ ] Model tiers (optional) — if the project routes roles to tiers or effort,
       each role's tier is filled and its effort is filled or unset (unset =
       `inherit`; a tiers-only contract is no gap); else absent (default
