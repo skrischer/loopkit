@@ -138,3 +138,7 @@ them.
 Enable at user scope to make the skills available in every project; then run
 `/loopkit:inception` (greenfield) or `/loopkit:inception --here` (existing
 project) per project.
+
+After a plugin update, run `/loopkit:inception --here` in each existing project.
+Its readiness check finds what the new version expects (for example the
+`## Supervisor` section in `CLAUDE.md`) and adds only that.
