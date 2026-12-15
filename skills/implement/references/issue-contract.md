@@ -32,7 +32,8 @@ dispatch). Its steps:
   a spec or tightens its body).
 - **Branch + worktree (idempotent — a per-dispatch invariant).** Pick a branch
   from `docs/workflow.md`'s naming (`feat/<scope>`, `fix/<scope>`, `chore/<scope>`).
-  Always work in a worktree — never the main checkout. Before
+  Always work in a worktree — never the main checkout: add `$wt` before the first
+  edit, and give every Edit and Write call a path under it. Before
   `git worktree add -b <branch>`, re-derive the branch's work state from GitHub +
   the branch (never a local resume file) and re-attach instead of colliding.
   This runs every dispatch, not only on an explicit resume, so it also catches a
