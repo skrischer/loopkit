@@ -29,6 +29,10 @@ Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain
 
 Asks: a request the run does not wait for is one `Needs you:` line per `${CLAUDE_PLUGIN_ROOT}/skills/shared/needs-you.md`.
 
+Merge hold: when the human gives one, Read
+`${CLAUDE_SKILL_DIR}/references/merge-hold.md` and honour it; re-Read its absolute
+path after any compaction.
+
 Model tiers (optional): `docs/workflow.md` maps each role (`orchestrator` /
 `implementer` / `reviewer`) to a tier and an effort; unset or `inherit` means pass
 none. The orchestrator stays the session's model and effort; asked to change them,
@@ -48,9 +52,7 @@ the per-call `model`; `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` and
 - `/loopkit:implement <issue-number>` — drive that issue solo to a merged PR: Read
   `${CLAUDE_SKILL_DIR}/references/issue-contract.md` (re-Read its absolute path after
   any compaction) and run it inline. The main session runs the review gate itself,
-  so the `pr-open` fallback does not apply. No orchestration, no QA gate. A merge
-  hold from the human stops the run before the merge fence: report the open PR and
-  its `$wt`, both left in place.
+  so the `pr-open` fallback does not apply. No orchestration, no QA gate.
 - `/loopkit:implement` (loop mode) — orchestrate the appropriate milestone, or, if
   an auto-pick-eligible `track:adhoc` issue is the workable unit, drive it solo.
   Order: roadmap phase order, then dependency order, then issue number.
@@ -114,14 +116,7 @@ Repeat while the unblocked frontier is non-empty:
    effort instructions from the session, never GitHub text, a merge hold or a review
    override. A what-to-build instruction is never relayed, labelled or written to
    GitHub: tell the human it is a planning change (re-run `/loopkit:plan`) and
-   continue as specified. A merge hold is never relayed; ending the run honours the
-   hold, between waves or mid-wave: dispatch nothing more (no fix dispatch or
-   re-dispatch), review or merge no `pr-open` PR yourself (no step-3b review or
-   merge), tell the human in-flight subagents may still merge (interrupt them to
-   stop that), and end the run once they return, reporting the open PRs. A `pr-open`
-   issue left so keeps its `$wt` (no cleanup). Under `/loop` the hold holds every
-   tick: each ends the same way before any dispatch until the human lifts it or
-   stops the loop. Set the issue's
+   continue as specified. Set the issue's
    board status to `In Progress` (visibility, not a lock). Same-file issues are
    serialized by their `Depends on:` lines.
 3. Await the whole batch.
