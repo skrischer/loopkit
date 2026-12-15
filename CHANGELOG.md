@@ -8,6 +8,61 @@ Versioning and the release process are defined in [`docs/release.md`](docs/relea
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-15
+
+### Added
+
+- **One session supervises the loops.** The session the human talks to is the
+  supervisor. It runs `/loopkit:plan` in the session and `/loopkit:implement`,
+  whose issues run in subagents, one milestone at a time. It plans only the
+  phases the human names, and it goes on to `/loopkit:implement` once the
+  human accepts a spec. It stops at the two human gates and reports what
+  merged, what waits for the human and what failed. It never starts
+  `/loopkit:ship`. `CLAUDE.md` carries a `## Supervisor` section and
+  `# Compact Instructions`, which keep the open runs and the human's standing
+  instructions across a compaction. (#390)
+- **Inception writes the supervisor section.** `/loopkit:inception` writes the
+  `## Supervisor` section and the Compact Instructions into a project's
+  `CLAUDE.md`. Its readiness check finds a missing or stale one. (#389, #397)
+- **Plain-language rules for everything the human reads.** The new shared
+  reference `skills/shared/plain-language.md` holds them: the result first,
+  short active sentences, one term for one thing, the recommended option
+  first, no fact dropped or added, and code and `#numbers` verbatim. They hold
+  in the human's own language; artifacts keep their English style rules.
+  Every skill core points at the reference in one identical `Language:` line,
+  and Verify checks that line. The rules restate ASD-STE100's structural rules
+  in loopkit's own words; loopkit claims no conformance. (#394)
+- **A merge hold for the whole session.** A merge hold the human gives for the
+  session ("merge nothing without me today") holds for every
+  `/loopkit:implement` run of the session until the human lifts it. A hold
+  given with a run still ends with that run. The rules sit in
+  `skills/implement/references/merge-hold.md`. (#401)
+
+### Changed
+
+- **Upgrading an existing project.** After a plugin update, run
+  `/loopkit:inception --here` in each existing project. Its readiness check
+  finds what the new version expects (the `## Supervisor` section and the
+  Compact Instructions in `CLAUDE.md`, the new Precedence text in
+  `docs/workflow.md`) and closes only those gaps. The README says so.
+  (#397, #398)
+- **An in-session instruction holds by its kind.** In the workflow contract's
+  Precedence section, an instruction on how a run is done (a tier, an effort,
+  a merge hold) ends with its run. An instruction on how the session works
+  with the human (language, naming, a limit) holds for the whole session.
+  `CLAUDE.md`'s `## Supervisor` section grants nothing beyond the skills and
+  the contract. (#398)
+- The vision, the constitution and the architecture state the supervisor
+  session and the plain-language reference. (#390, #394)
+
+### Fixed
+
+- **Implementers stay out of the main checkout.** Each implementer's brief
+  names the main checkout as read-only and repeats the remove-before-merge
+  order. After each wave the orchestrator checks that the main checkout is
+  clean. If it is not, the run stops before the next wave and reports the
+  files; it never discards them. (#402)
+
 ## [2.7.1] - 2026-12-09
 
 ### Added
@@ -462,7 +517,8 @@ marker, not a reconstructed history; changes from here forward are recorded abov
 - Foundation docs (vision, constitution, architecture, prior-art, roadmap) and
   the per-project contracts (`docs/workflow.md`, `docs/design.md`).
 
-[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.7.1...HEAD
+[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.8.0...HEAD
+[2.8.0]: https://github.com/skrischer/loopkit/compare/v2.7.1...v2.8.0
 [2.7.1]: https://github.com/skrischer/loopkit/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/skrischer/loopkit/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/skrischer/loopkit/compare/v2.5.0...v2.6.0
