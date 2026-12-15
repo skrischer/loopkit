@@ -222,9 +222,9 @@ Target text:
 
 ## Prior art
 
-- [Plain-language output — ASD-STE100's structural rules for agent replies (feature: plain-language)](../prior-art.md#plain-language-output--asd-ste100s-structural-rules-for-agent-replies-feature-plain-language) — the structural rules adopted in our own words; the two guards come from the measured fact loss (23 → 14 of 24 facts under a strict "ASD-STE100" instruction); the dictionary, the English-only rules and a session-wide output style are avoided.
-- [One attended supervisor session over the loops (feature: supervisor-session)](../prior-art.md#one-attended-supervisor-session-over-the-loops-feature-supervisor-session) — the relay project's standing grants: recommendations, not option lists, and a short status line.
-- [Non-blocking asks to the human — one deterministic marker (feature: ask-marker)](../prior-art.md#non-blocking-asks-to-the-human--one-deterministic-marker-feature-ask-marker) — the precedent for one shared reference every skill points at; the `Needs you: ` marker stays English.
+- [Plain-language output — ASD-STE100's structural rules for agent replies (feature: plain-language)](../../prior-art.md#plain-language-output--asd-ste100s-structural-rules-for-agent-replies-feature-plain-language) — the structural rules adopted in our own words; the two guards come from the measured fact loss (23 → 14 of 24 facts under a strict "ASD-STE100" instruction); the dictionary, the English-only rules and a session-wide output style are avoided.
+- [One attended supervisor session over the loops (feature: supervisor-session)](../../prior-art.md#one-attended-supervisor-session-over-the-loops-feature-supervisor-session) — the relay project's standing grants: recommendations, not option lists, and a short status line.
+- [Non-blocking asks to the human — one deterministic marker (feature: ask-marker)](../../prior-art.md#non-blocking-asks-to-the-human--one-deterministic-marker-feature-ask-marker) — the precedent for one shared reference every skill points at; the `Needs you: ` marker stays English.
 
 ## Human prerequisites
 
