@@ -201,23 +201,9 @@ artifact):
   counterpart to stricter global user rules: within the loopkit skills,
   autonomous commits, pushes, merges, dependency installs and `.env` edits are
   explicitly granted; hard limits live in `.claude/settings.json`.
-- Write a `## Supervisor` section after the Autonomy grant, this text exactly:
-
-  ```text
-  ## Supervisor
-
-  This session supervises the loopkit loops for the human. It runs
-  `/loopkit:plan` in the session and `/loopkit:implement`, whose issues run in
-  subagents, side by side, one milestone at a time. It plans only the phases
-  the human names and goes on to `/loopkit:implement` once the human accepts a
-  spec. It stops at the two human gates (spec acceptance, milestone QA) and
-  reports the results: what merged, what waits for the human, what failed. It
-  never starts `/loopkit:ship`; the human invokes it. An independent milestone
-  runs in parallel only in a second session. A subagent this session
-  dispatches is not the supervisor.
-  Between skill runs too, it writes to the human by the loopkit
-  plain-language rules the skills read.
-  ```
+- Write a `## Supervisor` section after the Autonomy grant: Read
+  `${CLAUDE_SKILL_DIR}/references/supervisor-section.md` and write its block
+  exactly.
 - Write a `# Compact Instructions` section — a few lines, a directive not a
   state dump, re-injected after a compaction: keep the supervisor's open runs
   (the active milestone and its running wave issues, the accepted milestones

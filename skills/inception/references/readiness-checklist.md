@@ -29,10 +29,10 @@ produces the gap report in Step 0.
       deny list
 - [ ] `CLAUDE.md` wired (Step 9): the `@docs/vision.md` and `@docs/constitution.md`
       imports, the on-demand list, the Autonomy grant, the `## Supervisor` section
-      matching Step 9's block, and a `# Compact Instructions` section that keeps
-      the open runs and the human's standing instructions and re-derives the
-      frontier from GitHub. A missing or stale Supervisor or Compact
-      Instructions section is a gap `--here` closes.
+      matching the block in `supervisor-section.md`, and a
+      `# Compact Instructions` section that keeps the open runs and the human's
+      standing instructions and re-derives the frontier from GitHub. A missing or
+      stale Supervisor or Compact Instructions section is a gap `--here` closes.
 - [ ] Provisioning: `.env.example` complete and every value the project needs
       is provided — collect missing secrets from the user now, not mid-loop
 - [ ] Initial commit exists on the base branch. If the branch is unborn,
