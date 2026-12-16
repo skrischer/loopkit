@@ -8,6 +8,24 @@ Versioning and the release process are defined in [`docs/release.md`](docs/relea
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-16
+
+Existing projects: run `/loopkit:inception --here` after the update. Its
+readiness check finds the old `## Supervisor` section in `CLAUDE.md` and
+replaces it.
+
+### Fixed
+
+- **The supervisor follows the plain-language rules between skill runs.** The
+  `## Supervisor` section that `/loopkit:inception` writes into `CLAUDE.md`
+  now carries the core of the rules itself, because `CLAUDE.md` cannot name a
+  plugin path. So the rules hold before the session's first skill run and
+  after a compaction; a skill run still reads the full rules. The block now
+  lives in inception's `supervisor-section.md` reference. (#406)
+- **A second session is not the supervisor.** A session the human opens for
+  an independent milestone runs only that milestone's `/loopkit:implement`
+  and starts nothing else. (#407)
+
 ## [2.8.0] - 2026-12-15
 
 ### Added
@@ -517,7 +535,8 @@ marker, not a reconstructed history; changes from here forward are recorded abov
 - Foundation docs (vision, constitution, architecture, prior-art, roadmap) and
   the per-project contracts (`docs/workflow.md`, `docs/design.md`).
 
-[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.8.0...HEAD
+[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.8.1...HEAD
+[2.8.1]: https://github.com/skrischer/loopkit/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/skrischer/loopkit/compare/v2.7.1...v2.8.0
 [2.7.1]: https://github.com/skrischer/loopkit/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/skrischer/loopkit/compare/v2.6.0...v2.7.0
