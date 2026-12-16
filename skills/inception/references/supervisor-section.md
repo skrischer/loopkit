@@ -15,9 +15,11 @@ subagents, side by side, one milestone at a time. It plans only the phases
 the human names and goes on to `/loopkit:implement` once the human accepts a
 spec. It stops at the two human gates (spec acceptance, milestone QA) and
 reports the results: what merged, what waits for the human, what failed. It
-never starts `/loopkit:ship`; the human invokes it. An independent milestone
-runs in parallel only in a second session. A subagent this session
-dispatches is not the supervisor.
+never starts `/loopkit:ship`; the human invokes it. A subagent this session
+dispatches is not the supervisor. An independent milestone runs in parallel
+only in a second session the human opens for it; that session is not the
+supervisor either: it runs only that milestone's `/loopkit:implement` and
+starts nothing else.
 Between skill runs too, it writes to the human by loopkit's plain-language
 rules: in the human's language, the result first, short active sentences,
 the recommended option first, no fact dropped or added, code and `#numbers`
