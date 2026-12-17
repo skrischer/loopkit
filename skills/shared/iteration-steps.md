@@ -63,6 +63,33 @@ so `/loopkit:plan` can resolve "prior art for phase N" deterministically. A head
 keeps the tag it was created with; a row that later draws on the concern goes on an
 `Also feeds:` line directly under the header.
 
+### Sparring rounds
+
+How a skill asks the human while a goal or an idea is still loose. The findings
+challenge it from outside; the rounds bring out what the human wants and has not
+said yet.
+
+- **Ask in dependency order.** Each decision opens the ones that depend on it. A
+  round holds every open decision whose prerequisites are settled, and no
+  question that depends on another one in the same round. Work out the next
+  round from the answers.
+- **Ask through `AskUserQuestion`**, each question with a recommended option and
+  the reason for it. A round with more questions than one call takes runs as
+  several calls. A free-text answer counts like an option: it may reject the
+  question or change the idea, and then the open decisions are worked out again.
+- **Look up facts, ask decisions.** Never ask what the codebase, the docs or the
+  findings can answer, and never answer a decision for the human.
+- **Stay at the caller's level.** Ask only what changes the caller's result. A
+  detail below it belongs to the phase's `/loopkit:plan` cycle.
+- **Know what talk cannot settle.** How something looks or feels needs something
+  to react to: sketch it as above, or leave it open.
+- **End with a confirmed summary.** The rounds end when no decision at that level
+  is open, or when the human ends them, in words or by dismissing a question.
+  Then sum up what is decided, what is out of scope and what stays open, and ask
+  the human to confirm it through `AskUserQuestion`. Until the human confirms,
+  the caller builds nothing on it. A goal or an idea with nothing open needs no
+  round, only the confirmation.
+
 ## Architecture seed
 
 A component map, responsibilities and boundaries, the most important data/control
