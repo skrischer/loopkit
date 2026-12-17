@@ -302,6 +302,30 @@ one-time loop-readiness sweep, delegating to the shared inception steps (DRY).
   (adopt/avoid/sources), not just spec drafting, and reuses the shared inception
   steps rather than duplicating them.
 
+### mattpocock/skills — `grilling`, the interview behind `grill-me`
+
+- Path: https://github.com/mattpocock/skills
+  (skills/productivity/grilling/SKILL.md; docs/productivity/grilling.md,
+  grill-me.md; docs/engineering/grill-with-docs.md;
+  .out-of-scope/native-question-tool.md, question-limits.md)
+- License: MIT
+- Verdict: reference-only — an interview method for a loose idea, taken in our
+  own words. Not a dependency: its docs report that a skill naming another skill
+  does not reliably load it.
+- Date: 2026-12-17
+- Notes: ADOPT — questions in rounds along the decision tree, each round only
+  what is already unblocked; a recommended answer per question; facts are looked
+  up, decisions are asked; done means nothing open and the human confirms. Its
+  docs name two limits: a human who only agrees gets the agent's plan, and look
+  or feel needs a prototype, not talk. DIFFERENTIATE — it has no question cap and
+  digs to the last detail; loopkit stops at what changes the seed and leaves the
+  rest to `/loopkit:plan`. It rejects `AskUserQuestion` because a picker pushes
+  towards multiple choice; loopkit keeps it, since every question also takes free
+  text and can be dismissed. AVOID — leaving the decisions in the conversation,
+  the most serious open complaint its docs report for `grill-with-docs`; the
+  roadmap row carries them. Also not taken: its glossary and ADR files, whose job
+  the spec and the foundation docs do here.
+
 ## Prior-art as the substrate for every artifact — research + adopt/avoid + sources (feature: prior-art-elevation)
 
 loopkit's own thesis, sharpened: every artifact it produces — vision,

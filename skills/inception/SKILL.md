@@ -69,8 +69,10 @@ branch).
 ## Step 1 — Rough goal (gate 1)
 
 Work out with the user: problem, why now, target users, measurable success
-criteria. Short dialog, not a form. GATE: confirm the goal summary before
-research.
+criteria. Short dialog, not a form: ask in the sparring rounds of
+`${CLAUDE_PLUGIN_ROOT}/skills/shared/iteration-steps.md` (Read it first). GATE:
+confirm the goal summary before research; it is the confirmation that ends the
+rounds.
 
 ## Step 2 — Prior-art challenge (gate 2)
 

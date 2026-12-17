@@ -29,12 +29,12 @@ audits an existing project against the contract and repairs gaps (a readiness
 sweep); roadmap is generative — it seeds new phases and runs no readiness sweep.
 Use inception to make a project loop-ready; use roadmap to grow its backlog.
 
-Interaction model: guided dialog, never one-shot. The sparring and the
-per-idea research-mode choice are conversation, not a new human gate — the
-project's two gates (spec-acceptance, milestone-QA) stay untouched; the real gate
-for anything an idea decides lands later, at that phase's `/loopkit:plan`
-spec-acceptance. Converse in the user's language; all artifacts are written in
-English.
+Interaction model: guided dialog, never one-shot. The sparring, the confirmation
+that ends it and the per-idea research-mode choice are conversation, not a new
+human gate — the project's two gates (spec-acceptance, milestone-QA) stay
+untouched; the real gate for anything an idea decides lands later, at that
+phase's `/loopkit:plan` spec-acceptance. Converse in the user's language; all
+artifacts are written in English.
 
 Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain-language.md`, naming included; Read it before the first reply and after a compaction.
 
@@ -62,14 +62,24 @@ Language: all the human reads follows `${CLAUDE_PLUGIN_ROOT}/skills/shared/plain
 
 ## Step 1 — Spar each idea: the prior-art challenge (per idea, no gate)
 
-For each idea, run the prior-art challenge per
-`${CLAUDE_PLUGIN_ROOT}/skills/shared/iteration-steps.md` — the challenge lens (existence, USP,
-differentiation, idea harvest), the ask-first research-mode choice
-(websearch / deep / none), and filling `docs/prior-art.md`. Roadmap framing:
+Spar each idea per `${CLAUDE_PLUGIN_ROOT}/skills/shared/iteration-steps.md`, in
+this order:
 
-- This is the sparring. Apply the challenge lens as an interactive dialog:
-  challenge the idea and sharpen it *with* the human using the findings — what to
-  adopt, what to avoid, the sources behind each. Not a gate, a conversation.
+1. Sparring rounds on the idea itself: what the human wants, for whom, and what
+   is out.
+2. The prior-art challenge — the challenge lens (existence, USP,
+   differentiation, idea harvest), the ask-first research-mode choice
+   (websearch / deep / none), and filling `docs/prior-art.md`.
+3. Sparring rounds on the decisions the findings open, then the confirmed
+   summary.
+
+Roadmap framing:
+
+- This is the sparring: a conversation, not a gate. Challenge the idea and
+  sharpen it *with* the human using the findings — what to adopt, what to avoid,
+  the sources behind each.
+- The rounds ask only what changes the seed: whether the idea is worth a phase,
+  its scope, the cut into phases and their order.
 - A design-shaped idea may be sketched. When the idea turns on a flow, state
   machine, architecture, UI, or concept, the sparring may draw an exploratory
   visualisation to sharpen it (per `${CLAUDE_PLUGIN_ROOT}/skills/shared/iteration-steps.md`) — a dialog
@@ -98,6 +108,11 @@ start `—`, `/loopkit:plan` fills them later):
   so every seeded phase is backed by ≥1 prior-art concern (or carries the
   reference's explicit `greenfield — no prior art` note). No seeded row without
   backing.
+- Carry the confirmed summary onto the seeded phase, inline like Step 3's line
+  and at the same location; `/loopkit:plan` reads it there, the conversation is
+  gone by then:
+
+  `Decided: <decision — why>; <…>. Open for /loopkit:plan: <question>; <…> | none`
 - Multiple ideas in one run append multiple rows; the roadmap keeps its ordering
   and north star intact.
 
@@ -133,7 +148,7 @@ doc itself:
 
 The seed is a docs change (`docs/roadmap.md` + `docs/prior-art.md`); commit it
 like `/loopkit:plan`'s roadmap update — via a worktree, never the main checkout,
-merged autonomously (the sparring dialog was the human involvement; there is no
+merged autonomously (the human confirmed the sparring summary; there is no
 acceptance gate for a living-doc seed):
 
 ```
