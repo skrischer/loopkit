@@ -56,6 +56,7 @@ truth, milestones and issues are created on GitHub from them.
   against an allowlist, one `gh` argv call site, no write argv token in
   `hooks/`) and a check that no local-state second source is committed. Exits
   non-zero on any failure. No new dependency — only `claude`, `git`, and shell.
+  Measured duration: ~13s.
   Behavioural acceptance a structural check cannot cover is still verified at
   the milestone-QA gate.
 - Test: `claude plugin test .` (the status mod's tests; also run inside Verify).

@@ -1,7 +1,14 @@
 {
-  "enabledPlugins": { "loopkit@loopkit": true },
+  "enabledPlugins": {
+    "loopkit@loopkit": true
+  },
   "permissions": {
-    "defaultMode": "bypassPermissions",
+    "defaultMode": "acceptEdits",
+    "allow": [
+      "Bash",
+      "WebFetch",
+      "WebSearch"
+    ],
     "deny": [
       "Bash(rm -rf *)",
       "Bash(git push --force)",
@@ -13,7 +20,17 @@
       "Bash(git clean -f*)",
       "Bash(git branch -D *)",
       "Bash(git checkout .)",
-      "Bash(git restore .)"
+      "Bash(git restore .)",
+      "Bash(git -C * push --force)",
+      "Bash(git -C * push --force *)",
+      "Bash(git -C * push -f)",
+      "Bash(git -C * push -f *)",
+      "Bash(git -C * reset --hard)",
+      "Bash(git -C * reset --hard *)",
+      "Bash(git -C * clean -f*)",
+      "Bash(git -C * branch -D *)",
+      "Bash(git -C * checkout .)",
+      "Bash(git -C * restore .)"
     ]
   }
 }
