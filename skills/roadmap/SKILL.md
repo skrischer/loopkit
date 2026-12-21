@@ -66,12 +66,13 @@ Spar each idea per `${CLAUDE_PLUGIN_ROOT}/skills/shared/iteration-steps.md`, in
 this order:
 
 1. Sparring rounds on the idea itself: what the human wants, for whom, and what
-   is out.
+   is out. These rounds end without a summary; when the human ends them early,
+   the run goes on to the research-mode choice.
 2. The prior-art challenge — the challenge lens (existence, USP,
    differentiation, idea harvest), the ask-first research-mode choice
    (websearch / deep / none), and filling `docs/prior-art.md`.
 3. Sparring rounds on the decisions the findings open, then the confirmed
-   summary.
+   summary, once per idea: it ends the idea's sparring.
 
 Roadmap framing:
 
@@ -108,11 +109,15 @@ start `—`, `/loopkit:plan` fills them later):
   so every seeded phase is backed by ≥1 prior-art concern (or carries the
   reference's explicit `greenfield — no prior art` note). No seeded row without
   backing.
-- Carry the confirmed summary onto the seeded phase, inline like Step 3's line
-  and at the same location; `/loopkit:plan` reads it there, the conversation is
-  gone by then:
+- Carry the confirmed summary onto every seeded phase, inline like Step 3's
+  line and at the same location; `/loopkit:plan` reads it there, the
+  conversation is gone by then. Each phase gets the part of the summary that
+  concerns it, and what concerns all of the idea's phases goes onto each:
 
-  `Decided: <decision — why>; <…>. Open for /loopkit:plan: <question>; <…> | none`
+  `Decided: <decision — why>; <…>. Out: <ruled out — why>; <…>. Open for /loopkit:plan: <question>; <…>`
+
+  A part with nothing in it reads `none`. The line holds no `|`, which would
+  split a roadmap table cell.
 - Multiple ideas in one run append multiple rows; the roadmap keeps its ordering
   and north star intact.
 
