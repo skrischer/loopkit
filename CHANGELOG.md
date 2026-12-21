@@ -8,6 +8,22 @@ Versioning and the release process are defined in [`docs/release.md`](docs/relea
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-21
+
+### Added
+
+- **Sparring rounds in `/loopkit:roadmap` and `/loopkit:inception`.**
+  Roadmap's idea sparring and inception's goal dialog (Step 1) now ask in
+  rounds. A round holds every decision whose prerequisites are settled, and
+  each question goes through `AskUserQuestion` with a recommended option and
+  its reason. Facts are looked up, never asked. The rounds end with a summary
+  the human confirms; roadmap asks for it once per idea and seeds nothing
+  before it. Roadmap then writes the decisions, what is ruled out and the
+  open questions onto every seeded phase as one line
+  (`Decided: … Out: … Open for /loopkit:plan: …`), where `/loopkit:plan`
+  reads them. The method lives in the shared `iteration-steps.md` and adapts
+  the `grilling` interview from `mattpocock/skills`. (#411, #413)
+
 ## [2.8.1] - 2026-12-16
 
 Existing projects: run `/loopkit:inception --here` after the update. Its
@@ -535,7 +551,8 @@ marker, not a reconstructed history; changes from here forward are recorded abov
 - Foundation docs (vision, constitution, architecture, prior-art, roadmap) and
   the per-project contracts (`docs/workflow.md`, `docs/design.md`).
 
-[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.8.1...HEAD
+[Unreleased]: https://github.com/skrischer/loopkit/compare/v2.9.0...HEAD
+[2.9.0]: https://github.com/skrischer/loopkit/compare/v2.8.1...v2.9.0
 [2.8.1]: https://github.com/skrischer/loopkit/compare/v2.8.0...v2.8.1
 [2.8.0]: https://github.com/skrischer/loopkit/compare/v2.7.1...v2.8.0
 [2.7.1]: https://github.com/skrischer/loopkit/compare/v2.7.0...v2.7.1
