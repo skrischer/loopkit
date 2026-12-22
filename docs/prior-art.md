@@ -1666,29 +1666,35 @@ overhead — ceremony telemetry (feature: ceremony-overhead)" above.
   scoped to their phase (the cut, a gate's go); 243 were superseded with a
   record in the later spec, 17 without one, all details; 59 stay unclear. Of
   the 385 lasting design forks, 378 are findable (a living doc 258, code 79, a
-  recorded replacement 41), 7 live only in the archive, and none was silently
-  contradicted. Later work named and changed an archived decision 7 times and
-  read one and kept it 9 times; a decision not applied cost 5 rework cases of
-  one issue and one PR each, closed in 0–5 days, none found after 2026-11-05.
-  No skill points at the archive, yet the project's sessions read it (104
-  Read calls, about 665 shell reads). The loss of overview the idea started
-  from is volume, not loss: 67 % of the decisions are details the code holds
-  and 12 % phase records; since the Decision-log definition (artifact-hygiene)
-  the detail moved from the Decision log (42 % of the 18 oldest specs' bytes,
-  13 % of the 17 newest) into Prior decisions (11 % to 26 %), foundation-doc
-  target text takes 16 %, and a spec grew from 787 to 1,031 lines on average.
-  The classification is grep-based (sonnet subagents); issue and PR comments
-  were not read.
+  recorded replacement 41), 7 live only in the archive, and no fork was
+  silently contradicted (one weak case outside the decision tables, a budget
+  requirement, was caught by its test). Later work named and changed an
+  archived decision 7 times and used one 9 times; a decision not applied
+  caused 5 rework cases, 4 of them one issue and one PR closed in 0–5 days,
+  the fifth's outcome not read. None was found after 2026-11-05, but citations
+  of the archive also nearly stop then. No skill points at the archive as a
+  source to read, yet the project's sessions read it (104 Read calls, about
+  665 shell reads, a heuristic count). The loss of overview the idea started
+  from is volume, not loss: 67 % of the decisions are details (825 of them
+  held only by code or tests) and 12 % phase records. The later specs carry
+  less Decision log and more Prior decisions (41 % and 11 % of the 18 oldest
+  specs' bytes, 12.5 % and 27 % of the 17 newest, which came after the
+  Decision-log definition of artifact-hygiene); foundation-doc target text
+  takes 16 % of the newest, and a spec grew from 787 to 1,031 lines on
+  average. The classification is grep-based (sonnet subagents); the search
+  for renegotiated decisions read issue and PR titles and bodies, not
+  comments.
 - Date: 2026-12-22
-- Notes: ADOPT — nothing new: the existing means hold (foundation-doc target
-  text lands a lasting fork in a living doc per PR, code cites living docs,
-  a later spec names the phase whose decision it replaces). AVOID — carrying
-  still-valid decisions into a living doc at the milestone close: it repeats
-  the target-text landing, grows the always-loaded docs, and would save about
-  7 forks (the OpenSpec entry above already avoids merging at archive time).
-  Weighed and not taken: `/loopkit:plan` searching the archive for decisions
-  its scope touches — planners do it unprompted. The volume is a separate
-  question this idea does not answer.
+- Notes: ADOPT — nothing new: the prescribed means hold (foundation-doc
+  target text lands a lasting fork in a living doc per PR; code cites living
+  docs), and in the relay project's practice a later spec names the phase
+  whose decision it replaces. AVOID — carrying still-valid decisions into a
+  living doc at the milestone close: it repeats the target-text landing,
+  grows the always-loaded docs, and would save about 7 forks (the OpenSpec
+  entry above already avoids merging at archive time). Weighed and not taken:
+  `/loopkit:plan` searching the archive for decisions its scope touches — the
+  sessions read the archive unprompted, and later specs name the phases they
+  replace. The volume is a separate question this idea does not answer.
 
 ## Review bound — round-limited agent review with blocking classes (feature: review-bound)
 
