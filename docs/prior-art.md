@@ -1652,6 +1652,51 @@ overhead — ceremony telemetry (feature: ceremony-overhead)" above.
   enforcement (loopkit runs no CI in its loop; the per-PR review checks the
   verbatim match instead).
 
+### loopkit dogfooding finding (the relay project) — decisions after their spec is archived
+
+- Path: a read-only analysis of the relay project at `e4a19923` on
+  2026-12-22: every Prior decisions row and Decision-log entry of its 46
+  archived specs, checked against its living docs, code, tests and later
+  specs, plus its issues, PRs, git log and session transcripts
+- License: n/a (internal evidence)
+- Verdict: reference-only — the evidence behind a don't-build verdict on the
+  idea "decisions survive the archiving of their spec" (`/loopkit:roadmap`,
+  2026-12-22; no phase seeded). Of 1,857 decisions, a living doc states 458
+  and only code or tests hold 920; 160 live only in the archive, 141 of them
+  scoped to their phase (the cut, a gate's go); 243 were superseded with a
+  record in the later spec, 17 without one, all details; 59 stay unclear. Of
+  the 385 lasting design forks, 378 are findable (a living doc 258, code 79, a
+  recorded replacement 41), 7 live only in the archive, and no fork was
+  silently contradicted (one weak case outside the decision tables, a budget
+  requirement, was caught by its test). Later work named and changed an
+  archived decision 7 times and used one 9 times; a decision not applied
+  caused 5 rework cases, 4 of them one issue and one PR closed in 0–5 days,
+  the fifth's outcome not read. None was found after 2026-11-05, but citations
+  of the archive also nearly stop then. No skill points at the archive as a
+  source to read, yet the project's sessions read it (104 Read calls, about
+  665 shell reads, a heuristic count). The loss of overview the idea started
+  from is volume, not loss: 67 % of the decisions are details (825 of them
+  held only by code or tests) and 12 % phase records. The later specs carry
+  less Decision log and more Prior decisions (41 % and 11 % of the 18 oldest
+  specs' bytes, 12.5 % and 27 % of the 17 newest — 10 archived, 7 live —
+  which came after the Decision-log definition of artifact-hygiene);
+  foundation-doc target text takes 16 % of the newest, and an archived spec
+  planned before 2026-11-05 averages 787 lines, one planned from then on
+  1,031. The classification is grep-based (sonnet subagents); the search
+  for renegotiated decisions read issue and PR titles and bodies, not
+  comments.
+- Date: 2026-12-22
+- Notes: ADOPT — nothing new: the prescribed means hold (foundation-doc
+  target text lands a lasting fork in a living doc per PR; code cites living
+  docs), and in the relay project's practice a later spec names the phase
+  whose decision it replaces. AVOID — carrying still-valid decisions into a
+  living doc at the milestone close: it repeats the target-text landing,
+  grows the always-loaded docs, and would save about 7 forks (the OpenSpec
+  entry above already avoids merging at archive time). Weighed and not taken:
+  `/loopkit:plan` searching the archive for decisions its scope touches — the
+  sessions read the archive unprompted, and later specs name the phases they
+  replace. The volume is a separate question this idea does not answer.
+
 ## Review bound — round-limited agent review with blocking classes (feature: review-bound)
 
 Also feeds: (feature: checks-not-lines)
