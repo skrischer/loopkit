@@ -1678,10 +1678,11 @@ overhead — ceremony telemetry (feature: ceremony-overhead)" above.
   from is volume, not loss: 67 % of the decisions are details (825 of them
   held only by code or tests) and 12 % phase records. The later specs carry
   less Decision log and more Prior decisions (41 % and 11 % of the 18 oldest
-  specs' bytes, 12.5 % and 27 % of the 17 newest, which came after the
-  Decision-log definition of artifact-hygiene); foundation-doc target text
-  takes 16 % of the newest, and a spec grew from 787 to 1,031 lines on
-  average. The classification is grep-based (sonnet subagents); the search
+  specs' bytes, 12.5 % and 27 % of the 17 newest — 10 archived, 7 live —
+  which came after the Decision-log definition of artifact-hygiene);
+  foundation-doc target text takes 16 % of the newest, and an archived spec
+  planned before 2026-11-05 averages 787 lines, one planned from then on
+  1,031. The classification is grep-based (sonnet subagents); the search
   for renegotiated decisions read issue and PR titles and bodies, not
   comments.
 - Date: 2026-12-22
